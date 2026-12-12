@@ -260,7 +260,7 @@ def build_guided_embed(track: dict, channel_name: str, mode_label: str, quote: s
     quote_block = f"\n\n*{quote_txt}*" if quote_txt else ""
     embed = nextcord.Embed(
         description=(
-            f"## Thibby's Guided Session <:thibbystate:1579613969331654687>\n"
+            f"## Thibby's Guided Session <:lotus:1581289491656867910>\n"
             f"Resonating in **{channel_name}**.{quote_block}\n\n"
             f"🌕 **Mode:** {mode_label}\n"
             f"🪷 **Passage:** {track['theme']}\n"
@@ -566,14 +566,14 @@ async def run_guided_session(track: dict, lead_minutes: int):
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
     invite_embed = nextcord.Embed(
         description=(
-            f"# Random Meditation Time! <:thibtrap:1581102729571606538>\n"
+            f"# Random Meditation Time! <:avakitty:1581151626117259296>\n"
             f"{cryptic_text}\n\n"
             f"*Choose {chosen_emoji} if you will join **{voice_channel.name}** or only watch...*"
         ),
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
     )
-    invite_embed.set_footer(text="Cosmic Rollcall ✨")
+    invite_embed.set_footer(text="Celestial Rollcall ✨")
     
     warning_msg = await text_channel.send(embed=invite_embed)
     try:
