@@ -388,7 +388,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
 
     active_sessions.add(voice_channel.guild.id)
     session_quote = await generate_session_parable(mode, channel=ctx.channel)
-    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0, "quote": session_quote, "interrupt_track": None, "header_emoji": random.choice(THIBBY_EMOJIS),)}
+    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0, "quote": session_quote, "interrupt_track": None, "header_emoji": random.choice(THIBBY_EMOJIS),}
     active_playlist_states[voice_channel.guild.id] = state
     embed = build_control_embed(state, voice_channel.name)
     panel_msg = await voice_channel.send(embed=embed)
@@ -572,7 +572,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
     invite_embed = nextcord.Embed(
         description=(
-            f"# {track['duration']} Meditation.. <:avakitty:1581151626117259296>\n"
+            f"# {track['duration']} Meditation.. {title_emoji}\n"
             f"{cryptic_text}\n\n"
             f"*Choose {chosen_emoji} if you will join **{voice_channel.name}** or only watch...*"
         ),
