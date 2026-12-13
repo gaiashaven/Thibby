@@ -40,19 +40,19 @@ SLEEP_PLAYLIST = [
 ]
 
 GUIDED_MEDITATION = [
-    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%202.mp3", "duration": "(5 Min)", "theme": "Heart-Brain Cohesion"},
-    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%203.mp3", "duration": "(5 Min)", "theme": "Global Healing Meditation"},
-    {"url": "https://ia600700.us.archive.org/13/items/viking-meditation/3%20Minute%20Breathing%20Meditation.mp3", "duration": "(3 Min)", "theme": "Breathing Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/5%20Minute%20Body%20Scan%20Meditation.mp3", "duration": "(5 Min)", "theme": "Body Scan Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/An%20Honest%20Meditation.mp3", "duration": "(2 Min)", "theme": "A Very Honest Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Breathing%20Meditation.mp3", "duration": "(5 Min)", "theme": "Breathing Meditation"},
-    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3", "duration": "(2 Min)", "theme": "A 432 hz Cortisol Reset for a Calm Mind"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Overcome%20Imposter%20Syndrome%205%20Min%20Meditation.mp3", "duration": "(5 Min)", "theme": "Overcome Imposter Syndrome Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Yoga%20Meditation%20.mp3", "duration": "(6 Min)", "theme": "Guided Yoga Meditation"},
-    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/SpongeBob%20Meditation%20.mp3", "duration": "(2 Min)", "theme": "SpongeBob Meditation"},
-    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhene%20Aiko-%20Psilocybin%20%28639hz%29.mp3", "duration": "(4 Min)", "theme": "Jhené Aiko Meditation: 'Psilocybin' (963 hz)"},
-    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhené%20Aiko%20ft.%20Dr.%20Chill%20-%20Surrender%20%28432Hz%29.mp3", "duration": "(5 Min)", "theme": "Jhené Aiko Meditation: 'Surrender' (432 hz)"},
-    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Beat%20Meditation%20.mp3", "duration": "(3 Min)", "theme": "Meditational Beats: 'Shiva'"},
+    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%202.mp3", "duration": "(5 minute)", "theme": "Heart-Brain Cohesion"},
+    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%203.mp3", "duration": "(5 minute)", "theme": "Global Healing Meditation"},
+    {"url": "https://ia600700.us.archive.org/13/items/viking-meditation/3%20Minute%20Breathing%20Meditation.mp3", "duration": "(3 minute)", "theme": "Breathing Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/5%20Minute%20Body%20Scan%20Meditation.mp3", "duration": "(5 minute)", "theme": "Body Scan Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/An%20Honest%20Meditation.mp3", "duration": "(2 minute)", "theme": "A Very Honest Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Breathing%20Meditation.mp3", "duration": "(5 minute)", "theme": "Breathing Meditation"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3", "duration": "(2 minute)", "theme": "A 432 hz Cortisol Reset for a Calm Mind"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Overcome%20Imposter%20Syndrome%205%20Min%20Meditation.mp3", "duration": "(5 minute)", "theme": "Overcome Imposter Syndrome Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Yoga%20Meditation%20.mp3", "duration": "(6 minute)", "theme": "Guided Yoga Meditation"},
+    {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/SpongeBob%20Meditation%20.mp3", "duration": "(2 minute)", "theme": "SpongeBob Meditation"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhene%20Aiko-%20Psilocybin%20%28639hz%29.mp3", "duration": "(4 minute)", "theme": "Jhené Aiko Meditation: 'Psilocybin' (963 hz)"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhené%20Aiko%20ft.%20Dr.%20Chill%20-%20Surrender%20%28432Hz%29.mp3", "duration": "(5 minute)", "theme": "Jhené Aiko Meditation: 'Surrender' (432 hz)"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Beat%20Meditation%20.mp3", "duration": "(3 minute)", "theme": "Meditational Beats: 'Shiva'"},
 ]
 
 FFMPEG_OPTIONS = {
@@ -234,15 +234,18 @@ async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: floa
             print(f"Voice socket error during playback: {e}")
             return
 
+THIBBY_EMOJIS = ["<:crownstate:1581285854763290675>", "<a:zamthst:1581163700071698462>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zglxy:1581159707995938937>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zprp:1581458561945436211>"]
+thibby_emoji = random.choice(thibby_emojis)
 
 def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     loop_txt = "ON ♾️" if state["loop_track"] else "OFF"
     vol_txt = f"{int(round(state['volume'] * 100))}%"
     quote_txt = state.get("quote", "").strip().strip("*")
     quote_block = f"\n\n*{quote_txt}*" if quote_txt else ""
+    header_emoji = state.get("header_emoji") or random.choice(THIBBY_EMOJIS)
     embed = nextcord.Embed(
         description=(
-            f"## Thibby's Harmonic Controls <:trappedthib:1573510206506406049>\n"
+            f"## Thibby's Harmonic Controls {header_emoji}\n"
             f"Resonating in **{channel_name}**.{quote_block}\n\n"
             f"🌕 **Mode:** {state['mode']}\n"
             f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`\n"
@@ -255,12 +258,13 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     embed.set_footer(text="Gaia's Haven 🪷 • Avaturtle Audio Controls")
     return embed
 
-def build_guided_embed(track: dict, channel_name: str, mode_label: str, quote: str = "") -> nextcord.Embed:
+def build_guided_embed(track: dict, channel_name: str, mode_label: str, quote: str = "", header_emoji: str | None = None) -> nextcord.Embed:
     quote_txt = quote.strip().strip("*")
     quote_block = f"\n\n*{quote_txt}*" if quote_txt else ""
+    emoji = header_emoji or random.choice(THIBBY_EMOJIS)
     embed = nextcord.Embed(
         description=(
-            f"## Thibby's Guided Session <:lotus:1581289491656867910>\n"
+            f"## Thibby's Guided Session {emoji}\n"
             f"Resonating in **{channel_name}**.{quote_block}\n\n"
             f"🌕 **Mode:** {mode_label}\n"
             f"🪷 **Passage:** {track['theme']}\n"
@@ -384,7 +388,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
 
     active_sessions.add(voice_channel.guild.id)
     session_quote = await generate_session_parable(mode, channel=ctx.channel)
-    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0, "quote": session_quote, "interrupt_track": None,}
+    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0, "quote": session_quote, "interrupt_track": None, "header_emoji: random.choice(THIBBY_EMOJIS),)}
     active_playlist_states[voice_channel.guild.id] = state
     embed = build_control_embed(state, voice_channel.name)
     panel_msg = await voice_channel.send(embed=embed)
@@ -560,13 +564,15 @@ async def run_guided_session(track: dict, lead_minutes: int):
     if not text_channel or not voice_channel:
         return
 
-    rollcall_emojis = ["🌙", "🪷", "🕯️", "🔮", "🌌", "🪬", "<:1solunar:1578372289940947115>", "<:trappedthib:1573510206506406049>"]
+    rollcall_emojis = ["🌙", "🪷", "🌌", "<:trappedthib:1573510206506406049>", "<:crownstate:1581285854763290675>", "<a:zamthst:1581163700071698462>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zglxy:1581159707995938937>", "<a:zcndl:1581459843342925885>", "<a:zprp:1581458561945436211>"]
     chosen_emoji = random.choice(rollcall_emojis)
+    title_emojis = ["<:crownstate:1581285854763290675>", "<a:zamthst:1581163700071698462>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zglxy:1581159707995938937>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>"]
+    title_emoji = random.choice(title_emojis)
     
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
     invite_embed = nextcord.Embed(
         description=(
-            f"# Random Meditation Time! <:avakitty:1581151626117259296>\n"
+            f"# {track['duration']} Meditation.. <:avakitty:1581151626117259296>\n"
             f"{cryptic_text}\n\n"
             f"*Choose {chosen_emoji} if you will join **{voice_channel.name}** or only watch...*"
         ),
@@ -622,7 +628,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
     finally:
         if vc.is_connected():
             await vc.disconnect()
-        await delete_msg_safe(warning_msg)
+        await delete_msg_safe(ui_msg)
         end_msg = await text_channel.send(
             f"Our session has dissolved back into the ether. The Avaturtle shall return. 🌑 Asé.."
         )
@@ -689,7 +695,7 @@ async def on_message(message):
     mentioned = bot.user in message.mentions
     if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "sleep")):
         try:
-            await message.add_reaction(random.choice(["💜", "🌌", "🪻", "🪷", "🔮", "🎆", "🕯️", "<:trappedthib:1573510206506406049>", "<:bbythib:1567141373524844564>"]))
+            await message.add_reaction(random.choice(["<a:zprp:1581458561945436211>", "🌌", "🪷", "<a:zamthst:1581163700071698462>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zglxy:1581159707995938937>", "🎆", "<a:zcndl:1581459843342925885>", "<:trappedthib:1573510206506406049", "<:bbythib:1567141373524844564>"]))
         except Exception as e:
             print(f"Failed to add reaction: {e}")
     now_ts = asyncio.get_running_loop().time()
