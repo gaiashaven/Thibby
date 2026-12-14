@@ -426,7 +426,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     await play_track_with_guard(vc, guided["url"], state["volume"])
                     
                     state["mode"] = original_mode
-                    if active_session_tokens.get(guild_id) != my_token
+                    if active_session_tokens.get(guild_id) != my_token:
                          return
                     if not vc.is_connected():
                         if guild_id in stopped_early:
