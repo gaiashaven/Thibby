@@ -70,6 +70,8 @@ last_ai_reply_time = 0.0
 active_sessions: set[int] = set()
 stopped_early: set[int] = set()
 active_playlist_states: dict[int, dict] = {}
+active_session_tokens: dict[int, int] = {}
+session_counter = 0
 sibling_chat_tracker: dict[int, dict] = {}
 
 async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 0.85, channel=None) -> str | None:
