@@ -51,7 +51,7 @@ GUIDED_MEDITATION = [
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/Yoga%20Meditation%20.mp3", "duration": "(6 Minute)", "theme": "Guided Yoga Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/SpongeBob%20Meditation%20.mp3", "duration": "(2 Minute)", "theme": "SpongeBob Meditation"},
     {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhene%20Aiko-%20Psilocybin%20%28639hz%29.mp3", "duration": "(4 Minute)", "theme": "Jhené Aiko Meditation: 'Psilocybin' (963 Hz)"},
-    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhené%20Aiko%20ft.%20Dr.%20Chill%20-%20Surrender%20%28432Hz%29.mp3", "duration": "(5 minute)", "theme": "Jhené Aiko Meditation: 'Surrender' (432 hz)"},
+    {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Jhené%20Aiko%20ft.%20Dr.%20Chill%20-%20Surrender%20%28432Hz%29.mp3", "duration": "(5 Minute)", "theme": "Jhené Aiko Meditation: 'Surrender' (432 hz)"},
     {"url": "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Beat%20Meditation%20.mp3", "duration": "(3 Minute)", "theme": "Meditational Beats: 'Shiva'"},
 ]
 
@@ -428,14 +428,25 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     state["interrupt_track"] = None
                     state["action"] = None
                     original_mode = state["mode"]
-                    state["mode"] = f"Guided — {guided['theme']}"
-                    await view.refresh()
-                    
+                    state["mode"] = f"{track['duration']} — {guided['theme']}"
+
+                    guided_embed = build_guided_embed(
+                        track=guided,
+                        channel_name=voice_channel.name,
+                        mode_label=state["mode"],
+                        quote=state.get("quote", ""),
+                        header_emoji=state.get("header_emoji"),
+                    )
+                    try:
+                        await view.msg.edit(embed=guided_embed, view=None)
+                    except Exception:
+                        pass
+
                     await play_track_with_guard(vc, guided["url"], state["volume"])
-                    
+
                     state["mode"] = original_mode
                     if active_session_tokens.get(guild_id) != my_token:
-                         return
+                        return
                     if not vc.is_connected():
                         if guild_id in stopped_early:
                             return
@@ -445,6 +456,10 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                         except Exception as e:
                             print(f"Sleep session reconnect failed: {e}")
                             return
+
+                    # Reset last_posted_index so the next loop iteration calls view.repost() and restores the sleep control embed with its buttons
+                    last_posted_index = None
+                    continue
                         
                     text_ch = bot.get_channel(TEXT_CHANNEL_ID)
                     if text_ch:
