@@ -19,24 +19,24 @@ ROLE_TO_PING_ID = 1563428437513740418
 GREENPT_API_KEY = os.getenv("GREENPT_API_KEY")
 
 PLAYLIST = [
-    "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION 0.mp3",
+    "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION%200.mp3",
     "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 1.mp3",
     "https://dn721803.ca.archive.org/0/items/viking-meditation/Soundbowl%20meditation%20.mp3",
-    "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 7.mp3",
-    "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 8.mp3",
+    "https://ia601600.us.archive.org/14/items/meditation-7/Meditation%207.mp3",
+    "https://ia601600.us.archive.org/14/items/meditation-7/Meditation%208.mp3",
     "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Flute%20Meditation.mp3",
 ]
 
 SLEEP_PLAYLIST = [ 
     "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Sleep%20Meditation%202.mp3",
-    "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION 0.mp3",
-    "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 1.mp3",
+    "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION#200.mp3",
+    "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%201.mp3",
     "https://dn721803.ca.archive.org/0/items/viking-meditation/Body%20mind%20soul%20subliminal.mp3",
     "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3",
-    "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 7.mp3",
-    "https://ia601600.us.archive.org/14/items/meditation-7/Meditation 8.mp3",
+    "https://ia601600.us.archive.org/14/items/meditation-7/Meditation%207.mp3",
+    "https://ia601600.us.archive.org/14/items/meditation-7/Meditation%208.mp3",
     "https://dn721803.ca.archive.org/0/items/viking-meditation/Piano%20meditation%20.mp3",
-    "https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION 4.mp3",
+    "https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION%204.mp3",
 ]
 
 GUIDED_MEDITATION = [
@@ -217,6 +217,12 @@ async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: floa
     except OSError as e:
         print(f"Voice socket closed before play: {e}")
         return
+
+    # Give FFmpeg up to 3 seconds to buffer the first audio frame from Archive.org
+    for _ in range(6):
+        if vc.is_playing() or vc.is_paused() or not vc.is_connected():
+            break
+        await asyncio.sleep(0.5)
 
     while True:
         await asyncio.sleep(1)
@@ -420,7 +426,8 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     await play_track_with_guard(vc, guided["url"], state["volume"])
                     
                     state["mode"] = original_mode
-                    await view.refresh()
+                    if active_session_tokens.get(guild_id) != my_token
+                         return
                     if not vc.is_connected():
                         if guild_id in stopped_early:
                             return
@@ -430,15 +437,15 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                         except Exception as e:
                             print(f"Sleep session reconnect failed: {e}")
                             return
-                    await view.refresh()
                         
                     text_ch = bot.get_channel(TEXT_CHANNEL_ID)
                     if text_ch:
                         end_msg = await text_ch.send(
-                            f"Our {guided['duration']} session, *{guided['theme']}* has dissolved back into the ether. 🌑 I shall resume our *{state['mode']}*..."
+                            f"Our *{guided['theme']}* session, has dissolved back into the ether. 🌑 I shall resume our *{state['mode']}*..."
                         )
-                        await delete_msg_safe(end_msg, delay=15)
-                    await asyncio.sleep(2)
+                        bot.loop.create_task(delete_msg_safe(end_msg, delay=120))
+                    
+                    last_posted_index = None
                     continue
                     
                 state["action"] = None
