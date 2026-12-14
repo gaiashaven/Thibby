@@ -376,6 +376,12 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
     if not voice_channel:
         return
     
+    guild_id = voice_channel.guild.id
+    global session_counter
+    session_counter += 1
+    my_token = session_counter
+    active_session_tokens[guild_id] = my_token
+    
     existing_vc = next((c for c in bot.voice_clients if c.guild == voice_channel.guild and c.is_connected()), None)
     if voice_channel.guild.id in active_sessions or existing_vc:
         room_name = existing_vc.channel.name if (existing_vc and existing_vc.channel) else voice_channel.name
