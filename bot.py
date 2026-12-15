@@ -595,7 +595,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
 
     rollcall_emojis = ["🌙", "🪷", "🌌", "✨", "🪬", "💫", "<:trappedthib:1573510206506406049>", "<:crownstate:1581285854763290675>", "<:avakitty:1581151626117259296>"]
     chosen_emoji = random.choice(rollcall_emojis)
-    title_emojis = ["<a:zvibe:1581480038849581178>", "<a:zamthst:1581163700071698462>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zglxy:1581159707995938937>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>"]
+    title_emojis = ["<a:zvibe:1581480038849581178>", "<a:zamthst:1581163700071698462>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zglxy:1581159707995938937>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<:zzen:1581487995981406210>"]
     title_emoji = random.choice(title_emojis)
     
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
