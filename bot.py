@@ -604,7 +604,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
         description=(
             f"# {clean_duration} Meditation... {title_emoji}\n"
             f"{cryptic_text}\n\n"
-            f"*Choose {chosen_emoji} if you shall enter **{voice_channel.name}** with me..*"
+            f"*Choose {chosen_emoji} if you shall join me in **{voice_channel.name}***"
         ),
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
