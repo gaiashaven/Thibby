@@ -751,7 +751,7 @@ async def on_message(message):
 
 @bot.event
 async def on_ready():
-    print(f"Logged in as {bot.user.name}")
+    print(f"{bot.user.name} is awake and conscious!")
     bot.loop.create_task(random_guided_scheduler())
 
 
