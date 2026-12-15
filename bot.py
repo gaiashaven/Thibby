@@ -604,7 +604,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
         description=(
             f"# {clean_duration} Meditation.. {title_emoji}\n"
             f"{cryptic_text}\n\n"
-            f"*Choose {chosen_emoji} if you will join **{voice_channel.name}** or only watch...*"
+            f"*Choose {chosen_emoji} if you shall join **{voice_channel.name}** or watch from afar...*"
         ),
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
@@ -660,7 +660,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
             await vc.disconnect()
         await delete_msg_safe(ui_msg)
         end_msg = await text_channel.send(
-            f"Our session has dissolved back into the ether. The Avaturtle shall return. 🌑 Asé.."
+            f"Our session has returned into the ether. The Avaturtle shall return. 🌑 Asé.."
         )
         await delete_msg_safe(end_msg, delay=3600)
 
@@ -723,14 +723,14 @@ async def on_message(message):
 
     lower = message.content.lower()
     mentioned = bot.user in message.mentions
-    if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "sleep")):
+    if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "spiritual", "avatar", "sleep")):
         try:
             await message.add_reaction(random.choice(["<a:zprp:1581458561945436211>", "🌌", "🪷", "<a:zamthst:1581163700071698462>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zglxy:1581159707995938937>", "<a:zcndl:1581459843342925885>", "<:trappedthib:1573510206506406049", "<:bbythib:1567141373524844564>"]))
         except Exception as e:
             print(f"Failed to add reaction: {e}")
     now_ts = asyncio.get_running_loop().time()
     
-    triggers = ("thibby", "meditate", "meditation", "aśe", "chakra", "dream", "spiritual")
+    triggers = ("thibby", "avatar", "aśe", "chakra", "dream", "spiritual")
     if (mentioned or any(w in lower for w in triggers)) and (now_ts - last_ai_reply_time > 2):
         if is_from_tammy:
             tracker = sibling_chat_tracker.get(message.channel.id, {"count": 0, "ts": 0.0})
