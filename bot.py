@@ -29,7 +29,7 @@ PLAYLIST = [
 
 SLEEP_PLAYLIST = [ 
     "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Sleep%20Meditation%202.mp3",
-    "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION#200.mp3",
+    "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION%200.mp3",
     "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%201.mp3",
     "https://dn721803.ca.archive.org/0/items/viking-meditation/Body%20mind%20soul%20subliminal.mp3",
     "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3",
@@ -428,7 +428,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     state["interrupt_track"] = None
                     state["action"] = None
                     original_mode = state["mode"]
-                    state["mode"] = f"{track['duration']} — {guided['theme']}"
+                    state["mode"] = f"{guided['duration']} — Guided {guided['theme']}"
 
                     guided_embed = build_guided_embed(
                         track=guided,
@@ -725,7 +725,7 @@ async def on_message(message):
     mentioned = bot.user in message.mentions
     if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "spiritual", "avatar", "sleep")):
         try:
-            await message.add_reaction(random.choice(["<a:zprp:1581458561945436211>", "🌌", "🪷", "<a:zamthst:1581163700071698462>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zglxy:1581159707995938937>", "<a:zcndl:1581459843342925885>", "<:trappedthib:1573510206506406049", "<:bbythib:1567141373524844564>"]))
+            await message.add_reaction(random.choice(["<a:zprp:1581458561945436211>", "🌌", "🪷", "<a:zamthst:1581163700071698462>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zglxy:1581159707995938937>", "<a:zcndl:1581459843342925885>", "<:trappedthib:1573510206506406049>", "<:bbythib:1567141373524844564>"]))
         except Exception as e:
             print(f"Failed to add reaction: {e}")
     now_ts = asyncio.get_running_loop().time()
