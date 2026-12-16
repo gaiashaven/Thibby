@@ -584,7 +584,7 @@ async def sleep(ctx, *, channel_name: str = None):
         channel_name,
         SLEEP_PLAYLIST,
         mode="8-Hour Sleep Field",
-        loops=18,
+        loops=3,
         start_text="🌕 Asé seeker. I will begin our 8 hour session in *{channel}*. Join me...",
         end_text="🌗 Our deep night journey is complete. May you rest peacefully! The Avaturtle will return...",
         end_delay=600,
