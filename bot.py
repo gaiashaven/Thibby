@@ -226,6 +226,11 @@ async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: floa
         if vc.is_playing() or vc.is_paused() or not vc.is_connected():
             break
         await asyncio.sleep(0.5)
+        
+    
+    if not (vc.is_playing() or vc.is_paused()):
+        print(f"Track did not start playing (stream/URL stall): {url}")
+        return
 
     while True:
         await asyncio.sleep(1)
@@ -498,14 +503,16 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         await ctx.send(f"🧿 I could not load my tracks, seeker: {e}", delete_after=30)
     
     finally:
-        guild_id = voice_channel.guild.id
         was_stopped = guild_id in stopped_early
         stopped_early.discard(guild_id)
         active_sessions.discard(guild_id)
         active_playlist_states.pop(guild_id, None)
         view.stop()
-        if vc.is_connected():
-            await vc.disconnect()
+        if vc:
+            try:
+                await vc.disconnect()
+            except Exception:
+                pass
         await delete_msg_safe(view.msg)
         await delete_msg_safe(start_msg)
         if not was_stopped:
@@ -546,8 +553,11 @@ async def moon(ctx, *, channel_name: str = None):
     try:
         await play_track_with_guard(vc, track["url"])
     finally:
-        if vc.is_connected():
-            await vc.disconnect()
+        if vc:
+            try:
+                await vc.disconnect()
+            except Exception:
+                pass
         await delete_msg_safe(start_msg)
         end_msg = await ctx.send(f"*{track['theme']}* is complete. Asé. 🌑")
         await delete_msg_safe(end_msg, delay=20)
@@ -665,11 +675,14 @@ async def run_guided_session(track: dict, lead_minutes: int):
     try:
         await play_track_with_guard(vc, track["url"])
     finally:
-        if vc.is_connected():
-            await vc.disconnect()
+        if vc:
+            try:
+                await vc.disconnect()
+            except Exception:
+                pass
         await delete_msg_safe(ui_msg)
         end_msg = await text_channel.send(
-            f"Our session has returned into the ether. The Avaturtle shall return. 🌑 Asé.."
+            f"Our session has returned into the ether. The Avaturtle shall return... 🌑"
         )
         await delete_msg_safe(end_msg, delay=3600)
 
