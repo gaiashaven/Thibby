@@ -20,7 +20,7 @@ GREENPT_API_KEY = os.getenv("GREENPT_API_KEY")
 
 PLAYLIST = [
     "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION%200.mp3",
-    "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 1.mp3",
+    "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%201.mp3",
     "https://dn721803.ca.archive.org/0/items/viking-meditation/Soundbowl%20meditation%20.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation%207.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation%208.mp3",
@@ -457,10 +457,6 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                         except Exception as e:
                             print(f"Sleep session reconnect failed: {e}")
                             return
-
-                    # Reset last_posted_index so the next loop iteration calls view.repost() and restores the sleep control embed with its buttons
-                    last_posted_index = None
-                    continue
                         
                     text_ch = bot.get_channel(TEXT_CHANNEL_ID)
                     if text_ch:
@@ -476,9 +472,21 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                 if state["index"] != last_posted_index:
                     await view.repost()
                     last_posted_index = state["index"]
+                
                 await play_track_with_guard(vc, playlist[state["index"]], state["volume"])
-                if not vc.is_connected():
+                if active_session_tokens.get(guild_id) != my_token:
                     return
+                if not vc.is_connected():
+                    if guild_id in stopped_early:
+                        return
+                    try:
+                       vc = await connect_clean(voice_channel)
+                       view.vc = vc
+                       last_posted_index = None
+                    except Exception as e:
+                       print(f"Sleep session reconnect after track failed: {e}")
+                       return
+                
                 if state["action"] == "skip":
                     state["index"] = min(len(playlist) - 1, state["index"] + 1)
                 elif state["action"] == "rewind":
