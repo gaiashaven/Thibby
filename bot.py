@@ -216,6 +216,8 @@ async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: floa
     raw = nextcord.FFmpegPCMAudio(url, **FFMPEG_OPTIONS)
     source = nextcord.PCMVolumeTransformer(raw, volume=volume)
     try:
+        if not vc.is_connected() or not getattr(vc, "socket", None):
+            return
         vc.play(source)
     except OSError as e:
         print(f"Voice socket closed before play: {e}")
@@ -321,8 +323,16 @@ class MeditationControlView(nextcord.ui.View):
             pass
 
     def _stop_current(self):
-        if self.vc and self.vc.is_connected() and (self.vc.is_playing() or self.vc.is_paused()):
-            self.vc.stop()
+        if (
+            self.vc
+            and self.vc.is_connected()
+            and getattr(self.vc, "socket", None)
+            and (self.vc.is_playing() or self.vc.is_paused())
+        ):
+            try:
+                self.vc.stop()
+            except Exception:
+                pass
 
     @nextcord.ui.button(label="Back", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
     async def rewind_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
@@ -513,6 +523,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                 await vc.disconnect()
             except Exception:
                 pass
+            vc = None
         await delete_msg_safe(view.msg)
         await delete_msg_safe(start_msg)
         if not was_stopped:
@@ -655,6 +666,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
         running_state["interrupt_track"] = track
         if existing_vc.is_playing() or existing_vc.is_paused():
             existing_vc.stop()
+            await asyncio.sleep(0.15)
         return
 
     # Case 2: Another session (like !ase or !star) is active -> do not interrupt
