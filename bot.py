@@ -591,7 +591,7 @@ async def ase(ctx, *, channel_name: str = None):
         PLAYLIST,
         mode="Asé Resonance",
         loops=1,
-        start_text="🌕 Asé seeker. Come meditate with me in *{channel}* and elevate Earth's resonance.",
+        start_text="Asé seeker. Join me in *{channel}* and let us elevate Earth's resonance.",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
@@ -605,7 +605,7 @@ async def sleep(ctx, *, channel_name: str = None):
         SLEEP_PLAYLIST,
         mode="Thibby's Sleep Session",
         loops=18,
-        start_text="🌕 Asé seeker. I will begin our 8 hour session in *{channel}*. Join me...",
+        start_text="Asé seeker. I will begin our sleep session in *{channel}*. Join me...",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
