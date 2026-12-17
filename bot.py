@@ -468,7 +468,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                         return
                     
                 
-               if state.get("interrupt_track"):
+                 if state.get("interrupt_track"):
                     guided = state["interrupt_track"]
                     state["interrupt_track"] = None
                     state["action"] = None
