@@ -487,26 +487,26 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     except Exception:
                         pass
 
-                await play_track_with_guard(vc, guided["url"], state["volume"])
-                
-                state["mode"] = original_mode
-                if active_session_tokens.get(guild_id) != my_token:
-                    return
-                if state.get("stopped") or guild_id in stopped_early:
-                    return
-                if not vc.is_connected():
-                    reconnected = False
-                    for attempt in range(3):
-                        try:
-                            vc = await connect_clean(voice_channel)
-                            view.vc = vc
-                            reconnected = True
-                            break
-                        except Exception as e:
-                            print(f"Sleep reconnect after track attempt {attempt + 1} failed ({type(e).__name__}): {e!r}")
-                            await asyncio.sleep(3)
-                    if not reconnected:
+                    await play_track_with_guard(vc, guided["url"], state["volume"])
+                    
+                    state["mode"] = original_mode
+                    if active_session_tokens.get(guild_id) != my_token:
                         return
+                    if state.get("stopped") or guild_id in stopped_early:
+                        return
+                    if not vc.is_connected():
+                        reconnected = False
+                        for attempt in range(3):
+                            try:
+                                vc = await connect_clean(voice_channel)
+                                view.vc = vc
+                                reconnected = True
+                                break
+                            except Exception as e:
+                                print(f"Sleep reconnect after track attempt {attempt + 1} failed ({type(e).__name__}): {e!r}")
+                                await asyncio.sleep(3)
+                         if not reconnected:
+                            return
                         
                     text_ch = bot.get_channel(TEXT_CHANNEL_ID)
                     if text_ch:
