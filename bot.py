@@ -505,7 +505,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                             except Exception as e:
                                 print(f"Sleep reconnect after track attempt {attempt + 1} failed ({type(e).__name__}): {e!r}")
                                 await asyncio.sleep(3)
-                         if not reconnected:
+                        if not reconnected:
                             return
                         
                     text_ch = bot.get_channel(TEXT_CHANNEL_ID)
