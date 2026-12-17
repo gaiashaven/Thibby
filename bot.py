@@ -451,7 +451,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
 
                     current_item = playlist[state["index"]]
                     track_url = current_item["url"] if isinstance(current_item, dict) else current_item
-                    await play_track_with_guard(vc, track_url, state["volume"])
+                    await play_track_with_guard(vc, guided["url"], state["volume"])
 
                     state["mode"] = original_mode
                     if active_session_tokens.get(guild_id) != my_token:
@@ -483,7 +483,9 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                 if state["index"] != last_posted_index:
                     await view.repost()
                     last_posted_index = state["index"]
-                await play_track_with_guard(vc, playlist[state["index"]], state["volume"])
+                current_item = playlist[state["index"]]
+                track_url = current_item["url"] if isinstance(current_item, dict) else current_item
+                await play_track_with_guard(vc, track_url, state["volume"])
                 if not vc.is_connected():
                     return
                 if state["action"] == "skip":
