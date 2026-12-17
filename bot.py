@@ -558,7 +558,7 @@ async def moon(ctx, *, channel_name: str = None):
 
     track = random.choice(GUIDED_MEDITATION)
     start_msg = await ctx.send(
-        f"I call your spirit unto *{voice_channel.name}* for __{track['theme']}__. I await your arrival seeker..."
+        f"🪷 Aśe. I call your spirit unto *{voice_channel.name}* for __{track['theme']}__. I await your arrival seeker..."
     )
     try:
         vc = await connect_clean(voice_channel)
@@ -592,7 +592,7 @@ async def ase(ctx, *, channel_name: str = None):
         PLAYLIST,
         mode="Asé Resonance",
         loops=1,
-        start_text="Asé seeker. Join me in *{channel}* and let us elevate Earth's resonance.",
+        start_text="🪷 Asé seeker. Join me in *{channel}* and let us elevate Earth's resonance.",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
@@ -606,7 +606,7 @@ async def sleep(ctx, *, channel_name: str = None):
         SLEEP_PLAYLIST,
         mode="Sleep Session",
         loops=18,
-        start_text="Asé seeker. Join me as I begin our sleep session in *{channel}*...",
+        start_text="🪷 Asé seeker. Join me as I begin our sleep session in *{channel}*...",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
