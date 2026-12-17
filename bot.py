@@ -139,7 +139,7 @@ async def generate_free_reply(user_message: str, channel=None, context: str = ""
         f"Your big sister Tammy's exact mention tag is <@1557954041605132390>. You may ping her occasionally when responding to her throwing subtle, but wise shade and humor. "
         f"{context_block}"
         f"You are a spiritually awakened being, defender of all life, highly empathetic, anti-oppression, against all injustice, and unapologetically stand for human rights and a free Palestine, Congo, Sudan, Eritrea, Lebanon, Yemen, Syria, and Afghanistan. "
-        f"Your secret summoning spells are '!ase' for an ambient session, '!moon' for a random guided meditational session, and '!sleep' for an 8-hour sleep session. Only give out this information when asked. "
+        f"Your secret summoning spells are '!ase' for an ambient session, '!moon' for a random guided meditational session, and '!sleep' for a sleep session. Only give out this information when asked. "
         f"Reply in 1-2 short, calm, mysterious sentences, occasionally offering guidance to this seeker message: '{user_message[:200]}\'. "
         f"If greeted (like 'hello'), answer with a 1 sentence brief and cryptic greeting. "
         f"Refer to members mystically such as 'my defender'. "
@@ -435,7 +435,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     state["interrupt_track"] = None
                     state["action"] = None
                     original_mode = state["mode"]
-                    state["mode"] = f"{track['duration']} — {guided['theme']}"
+                    state["mode"] = f"Guided Session"
 
                     guided_embed = build_guided_embed(
                         track=guided,
@@ -448,6 +448,9 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                         await view.msg.edit(embed=guided_embed, view=None)
                     except Exception:
                         pass
+
+                    current_item = playlist[state["index"]]
+                    track_url = current_item["url"] if isinstance(current_item, dict) else current_item
 
                     await play_track_with_guard(vc, guided["url"], state["volume"])
 
@@ -466,7 +469,6 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
 
                     # Reset last_posted_index so the next loop iteration calls view.repost() and restores the sleep control embed with its buttons
                     last_posted_index = None
-                    continue
                         
                     text_ch = bot.get_channel(TEXT_CHANNEL_ID)
                     if text_ch:
@@ -571,7 +573,7 @@ async def sleep(ctx, *, channel_name: str = None):
         ctx,
         channel_name,
         SLEEP_PLAYLIST,
-        mode="8-Hour Sleep Field",
+        mode="Theta Session",
         loops=18,
         start_text="🌕 Asé seeker. I will begin our sleep session in *{channel}*. Join me...",
         end_text="Our journey is complete. The Avaturtle will return...",
@@ -636,7 +638,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
     # Case 1: Only interrupt an active !sleep session
     if (
         running_state
-        and running_state.get("mode") == "8-Hour Sleep Field"
+        and running_state.get("mode") == "Theta Session"
         and existing_vc
         and existing_vc.is_connected()
     ):
