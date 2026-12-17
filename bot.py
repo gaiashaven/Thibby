@@ -487,7 +487,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     except Exception:
                         pass
 
-                await play_track_with_guard(vc, track_url, state["volume"])
+                await play_track_with_guard(vc, guided["url"], state["volume"])
                 
                 state["mode"] = original_mode
                 if active_session_tokens.get(guild_id) != my_token:
