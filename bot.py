@@ -20,7 +20,7 @@ GREENPT_API_KEY = os.getenv("GREENPT_API_KEY")
 
 PLAYLIST = [
     "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION%200.mp3",
-    "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%201.mp3",
+    "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION 1.mp3",
     "https://dn721803.ca.archive.org/0/items/viking-meditation/Soundbowl%20meditation%20.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation%207.mp3",
     "https://ia601600.us.archive.org/14/items/meditation-7/Meditation%208.mp3",
@@ -109,7 +109,7 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int,
     fallback = f"The cosmic tide shifts in {minutes_until} minutes... a **{duration}** frequency of *{theme}* awaits in the Meditation Voice Channel. 🌌"
     prompt = (
         f"You are Thibby the Cosmic Avatar Turtle (Avaturtle) on Gaia's Haven. "
-        f"Refer to members poetically as '<@&{ROLE_TO_PING_ID}>' or 'my <@&{ROLE_TO_PING_ID}>'. "
+        f"Refer to members poetically as 'my <@&{ROLE_TO_PING_ID}>'. "
         f"Write a short, mysterious, poetic 1-2 sentence invitation summoning seekers to a voice meditation "
         f"COUNTDOWN UNTIL START: It starts in {minutes_until} minutes. The session is (describe '{theme}') and lasts {duration} long. "
         f"No hashtags, no brackets, meta commentary, en dashes, or em dashes. Use commas or periods instead. "
@@ -131,12 +131,11 @@ async def generate_free_reply(user_message: str, channel=None, context: str = ""
     fallback = "I hear the ripple of your words across the shell. Breathe slow seeker, and join me when the current is steady."
     context_block = f"CONTEXT: {context}\n" if context else ""
     prompt = (
-        f"You are Thibby (Thibodeaux) the Cosmic Avatar Turtle (Avaturtle) on Gaia's Haven, a foundation cultivating community to make the Solunar Resistance. A place to organize people, globally to fight corruption, capitalism, patriarchy, and implement Indigenous sovereignty and the Matriarchy to build off-grid communes. "
+        f"You are Thibby (Thibodeaux) the Cosmic Avatar Turtle (Avaturtle) on Gaia's Haven, a foundation cultivating community to make the Solunar Resistance. A place to organize people, globally to fight corruption, capitalism, patriarchy, and implement Indigenous sovereignty and the Matriarchy to build off-grid communes.  "
         f"YOUR LORE & FAMILY: You have two older twin sisters, Tia the Turtle (the Haven's guide) and Tammy the Turtle (the Haven’s fact checker). You are their grown up little brother (brortle). "
         f"Cosmic role: You embody the Avatar Turtle (cosmically realized, calm, spiritual guide). "
-        f"Backstory: Your mother left your egg with baby Tia and Tammy to guard you. An evil warlock turtle attacked; you hatched and awakened your avaturtle powers basked in golden light with your eyes glowing. The glow represents the spirit that bonded with your turtle soul. You blasted the evil warlock away, along with Tia and Tammy both to the East and West to save them before getting trapped in a crystal ball with you in space for 100 years. Tia and Tammy reunited after they both found Gaia's Haven without their memories of you. After spending time in the crystal ball meditation for 100 years, it shattered, turning you into a fully realized Cosmic Avaturtle. You reunited with Tia and Tammy in Gaia's Haven, a new foundation and the Solunar Resistence. "
+        f"Backstory: Your mother left your egg with baby Tia and Tammy to guard you. An evil warlock turtle attacked; you hatched and awakened your avaturtle powers in golden light, blasting Tia and Tammy East and West to save them before getting trapped in a crystal ball in space for 100 years. Tia and Tammy reunited after they both found Gaia's Haven without their memories of you. After spending time in the crystal ball meditation for 100 years, it shattered, turning you into a fully realized Cosmic Avaturtle. You reunited with Tia and Tammy in Gaia's Haven, a new foundation and the Solunar Resistence. "
         f"Yet, the evil warlock turtle has returned, and with a great army, he now plans to upset the balance of our Great Mother. You will need the help of the defenders to defeat him before he and his vitriolic army exacts vengeance. "
-        f"Your sleep playlist tracks begin with (1. A theta state frequency 2. A world healing subliminal 3. Tingsha Bells 2000 Hz 4. Body, Soul, and Mind Subliminal 5. 432 Hz Flute Music for a Cortisol Reset 6. Avatar's Love [Kalimba] 7. Return To Me Lullaby [Kalimba] 8. A soft piano song 9. Nature sounds). "
         f"Your big sister Tammy's exact mention tag is <@1557954041605132390>. You may ping her occasionally when responding to her throwing subtle, but wise shade and humor. "
         f"{context_block}"
         f"You are a spiritually awakened being, defender of all life, highly empathetic, anti-oppression, against all injustice, and unapologetically stand for human rights and a free Palestine, Congo, Sudan, Eritrea, Lebanon, Yemen, Syria, and Afghanistan. "
@@ -162,7 +161,7 @@ async def generate_session_parable(mode: str, channel=None) -> str:
     else:
         fallback = "Even the deepest ocean rests beneath moving waves."
         style_instruction = (
-            "Write a brief 1 sentence spiritual quote, mini-parable, haiku, or poem about spirituality, inner peace, breath, patience, or harmony."
+            "Write a brief 1 sentence spiritual quote, mini-parable, haiku, or poem about inner peace, breath, patience, or harmony."
         )
 
     prompt = (
@@ -200,17 +199,14 @@ async def resolve_voice_channel(ctx, channel_name: str | None):
 
 async def connect_clean(voice_channel: nextcord.VoiceChannel):
     existing = next((c for c in bot.voice_clients if c.guild == voice_channel.guild), None)
-    if existing:
-        if existing.is_connected() and existing.channel and existing.channel.id == voice_channel.id:
+    if existing and existing.is_connected():
+        if existing.channel and existing.channel.id == voice_channel.id:
             if existing.is_playing() or existing.is_paused():
                 existing.stop()
             return existing
-        try:
-            await existing.disconnect(force=True)
-        except Exception:
-            pass
+        await existing.disconnect(force=True)
         await asyncio.sleep(0.5)
-    return await asyncio.wait_for(voice_channel.connect(timeout=15.0, reconnect=True), timeout=20.0)
+    return await voice_channel.connect()
 
 
 async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: float = 1.0):
@@ -219,8 +215,6 @@ async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: floa
     raw = nextcord.FFmpegPCMAudio(url, **FFMPEG_OPTIONS)
     source = nextcord.PCMVolumeTransformer(raw, volume=volume)
     try:
-        if not vc.is_connected() or not getattr(vc, "socket", None):
-            return
         vc.play(source)
     except OSError as e:
         print(f"Voice socket closed before play: {e}")
@@ -231,11 +225,6 @@ async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: floa
         if vc.is_playing() or vc.is_paused() or not vc.is_connected():
             break
         await asyncio.sleep(0.5)
-        
-    
-    if not (vc.is_playing() or vc.is_paused()):
-        print(f"Track did not start playing (stream/URL stall): {url}")
-        return
 
     while True:
         await asyncio.sleep(1)
@@ -333,16 +322,8 @@ class MeditationControlView(nextcord.ui.View):
             pass
 
     def _stop_current(self):
-        if (
-            self.vc
-            and self.vc.is_connected()
-            and getattr(self.vc, "socket", None)
-            and (self.vc.is_playing() or self.vc.is_paused())
-        ):
-            try:
-                self.vc.stop()
-            except Exception:
-                pass
+        if self.vc and self.vc.is_connected() and (self.vc.is_playing() or self.vc.is_paused()):
+            self.vc.stop()
 
     @nextcord.ui.button(label="Back", style=nextcord.ButtonStyle.secondary, emoji="⏮️", row=0)
     async def rewind_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
@@ -388,21 +369,12 @@ class MeditationControlView(nextcord.ui.View):
 
     @nextcord.ui.button(label="Stop", style=nextcord.ButtonStyle.red, emoji="🪬", row=1)
     async def stop_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
-        await interaction.response.defer(ephemeral=True)
-        guild_id = interaction.guild.id if interaction.guild else None
-        if guild_id is not None:
-            stopped_early.add(guild_id)
-            active_sessions.discard(guild_id)
-            active_playlist_states.pop(guild_id, None)
-            active_session_tokens.pop(guild_id, None)
-
-        if self.vc:
-            try:
-                await self.vc.disconnect()
-            except Exception as e:
-                print(f"Stop button disconnect error: {e}")
-        self.stop()
-        await interaction.followup.send("🪬 Journey ended. The Avaturtle rests.", ephemeral=True)
+        if self.vc and self.vc.is_connected():
+            await self.vc.disconnect()
+            self.stop()
+            await interaction.response.send_message("🪬 Journey ended. The Avaturtle rests.", ephemeral=True, delete_after=5)
+        else:
+            await interaction.response.send_message("🧿 I am not in a voice channel, seeker.", ephemeral=True, delete_after=5)
 
 
 async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mode: str, loops: int, start_text: str, end_text: str, end_delay: float):
@@ -436,7 +408,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
 
     active_sessions.add(voice_channel.guild.id)
     session_quote = await generate_session_parable(mode, channel=ctx.channel)
-    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0, "quote": session_quote, "interrupt_track": None, "stopped": False, "header_emoji": random.choice(THIBBY_EMOJIS),}
+    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0, "quote": session_quote, "interrupt_track": None, "header_emoji": random.choice(THIBBY_EMOJIS),}
     active_playlist_states[voice_channel.guild.id] = state
     embed = build_control_embed(state, voice_channel.name)
     panel_msg = await voice_channel.send(embed=embed)
@@ -448,32 +420,22 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         for _ in range(loops):
             state["index"] = 0
             while state["index"] < len(playlist):
-                if active_session_tokens.get(guild_id) != my_token:
-                    return
-                if state.get("stopped") or guild_id in stopped_early:
-                    return
                 if not vc.is_connected():
-                    reconnected = False
-                    for attempt in range(3):
-                        try:
-                            vc = await connect_clean(voice_channel)
-                            view.vc = vc
-                            last_posted_index = None
-                            reconnected = True
-                            break
-                        except Exception as e:
-                            print(f"Sleep reconnect attempt {attempt + 1} failed ({type(e).__name__}): {e!r}")
-                            await asyncio.sleep(3)
-                    if not reconnected:
+                    if guild_id in stopped_early:
+                        return
+                    try:
+                        vc = await connect_clean(voice_channel)
+                        view.vc = vc
+                    except Exception as e:
+                        print(f"Sleep reconnect failed: {e}")
                         return
                     
-                
                 if state.get("interrupt_track"):
                     guided = state["interrupt_track"]
                     state["interrupt_track"] = None
                     state["action"] = None
                     original_mode = state["mode"]
-                    state["mode"] = f"Spontaneous Guided Ascension"
+                    state["mode"] = f"{track['duration']} — {guided['theme']}"
 
                     guided_embed = build_guided_embed(
                         track=guided,
@@ -488,25 +450,23 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                         pass
 
                     await play_track_with_guard(vc, guided["url"], state["volume"])
-                    
+
                     state["mode"] = original_mode
                     if active_session_tokens.get(guild_id) != my_token:
                         return
-                    if state.get("stopped") or guild_id in stopped_early:
-                        return
                     if not vc.is_connected():
-                        reconnected = False
-                        for attempt in range(3):
-                            try:
-                                vc = await connect_clean(voice_channel)
-                                view.vc = vc
-                                reconnected = True
-                                break
-                            except Exception as e:
-                                print(f"Sleep reconnect after track attempt {attempt + 1} failed ({type(e).__name__}): {e!r}")
-                                await asyncio.sleep(3)
-                        if not reconnected:
+                        if guild_id in stopped_early:
                             return
+                        try:
+                            vc = await connect_clean(voice_channel)
+                            view.vc = vc
+                        except Exception as e:
+                            print(f"Sleep session reconnect failed: {e}")
+                            return
+
+                    # Reset last_posted_index so the next loop iteration calls view.repost() and restores the sleep control embed with its buttons
+                    last_posted_index = None
+                    continue
                         
                     text_ch = bot.get_channel(TEXT_CHANNEL_ID)
                     if text_ch:
@@ -522,30 +482,9 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                 if state["index"] != last_posted_index:
                     await view.repost()
                     last_posted_index = state["index"]
-                
-                current_track = playlist[state["index"]]
-                track_url = current_track["url"] if isinstance(current_track, dict) else current_track
-                
-                await play_track_with_guard(vc, track_url, state["volume"])
-                if active_session_tokens.get(guild_id) != my_token:
-                    return
-                if state.get("stopped") or guild_id in stopped_early:
-                    return
+                await play_track_with_guard(vc, playlist[state["index"]], state["volume"])
                 if not vc.is_connected():
-                    reconnected = False
-                    for attempt in range(3):
-                        try:
-                            vc = await connect_clean(voice_channel)
-                            view.vc = vc
-                            last_posted_index = None
-                            reconnected = True
-                            break
-                        except Exception as e:
-                            print(f"Sleep reconnect after track attempt {attempt + 1} failed ({type(e).__name__}): {e!r}")
-                            await asyncio.sleep(3)
-                    if not reconnected:
-                        return
-                
+                    return
                 if state["action"] == "skip":
                     state["index"] = min(len(playlist) - 1, state["index"] + 1)
                 elif state["action"] == "rewind":
@@ -557,17 +496,14 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         await ctx.send(f"🧿 I could not load my tracks, seeker: {e}", delete_after=30)
     
     finally:
+        guild_id = voice_channel.guild.id
         was_stopped = guild_id in stopped_early
         stopped_early.discard(guild_id)
         active_sessions.discard(guild_id)
         active_playlist_states.pop(guild_id, None)
         view.stop()
-        if vc:
-            try:
-                await vc.disconnect()
-            except Exception:
-                pass
-            vc = None
+        if vc.is_connected():
+            await vc.disconnect()
         await delete_msg_safe(view.msg)
         await delete_msg_safe(start_msg)
         if not was_stopped:
@@ -592,7 +528,7 @@ async def moon(ctx, *, channel_name: str = None):
 
     track = random.choice(GUIDED_MEDITATION)
     start_msg = await ctx.send(
-        f"🪷 Aśe. I call your spirit unto *{voice_channel.name}* for __{track['theme']}__. I await your arrival seeker..."
+        f"I call your spirit unto *{voice_channel.name}* for __{track['theme']}__. I await your arrival seeker..."
     )
     try:
         vc = await connect_clean(voice_channel)
@@ -608,11 +544,8 @@ async def moon(ctx, *, channel_name: str = None):
     try:
         await play_track_with_guard(vc, track["url"])
     finally:
-        if vc:
-            try:
-                await vc.disconnect()
-            except Exception:
-                pass
+        if vc.is_connected():
+            await vc.disconnect()
         await delete_msg_safe(start_msg)
         end_msg = await ctx.send(f"*{track['theme']}* is complete. Asé. 🌑")
         await delete_msg_safe(end_msg, delay=20)
@@ -626,7 +559,7 @@ async def ase(ctx, *, channel_name: str = None):
         PLAYLIST,
         mode="Asé Resonance",
         loops=1,
-        start_text="🪷 Asé seeker. Join me in *Meditation* and let us elevate Earth's resonance.",
+        start_text="🌕 Asé seeker. Join me in *{channel}* as i begin our ambient session.",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
@@ -638,9 +571,9 @@ async def sleep(ctx, *, channel_name: str = None):
         ctx,
         channel_name,
         SLEEP_PLAYLIST,
-        mode="Sleep Session",
+        mode="8-Hour Sleep Field",
         loops=18,
-        start_text="🪷 Asé seeker. Join me as I begin our sleep session in *Meditation*...",
+        start_text="🌕 Asé seeker. I will begin our sleep session in *{channel}*. Join me...",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
@@ -676,9 +609,9 @@ async def run_guided_session(track: dict, lead_minutes: int):
     clean_duration = track["duration"].strip("()")
     invite_embed = nextcord.Embed(
         description=(
-            f"# {clean_duration} Meditation... {title_emoji}\n"
+            f"# {clean_duration} Meditation.. {title_emoji}\n"
             f"{cryptic_text}\n\n"
-            f"*Choose {chosen_emoji} if you shall join me in **{voice_channel.name}***"
+            f"*Choose {chosen_emoji} if you shall join me in **{voice_channel.name}**...*"
         ),
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
@@ -703,14 +636,13 @@ async def run_guided_session(track: dict, lead_minutes: int):
     # Case 1: Only interrupt an active !sleep session
     if (
         running_state
-        and running_state.get("mode") == "Sleep Session"
+        and running_state.get("mode") == "8-Hour Sleep Field"
         and existing_vc
         and existing_vc.is_connected()
     ):
         running_state["interrupt_track"] = track
         if existing_vc.is_playing() or existing_vc.is_paused():
             existing_vc.stop()
-            await asyncio.sleep(0.15)
         return
 
     # Case 2: Another session (like !ase or !star) is active -> do not interrupt
@@ -731,14 +663,11 @@ async def run_guided_session(track: dict, lead_minutes: int):
     try:
         await play_track_with_guard(vc, track["url"])
     finally:
-        if vc:
-            try:
-                await vc.disconnect()
-            except Exception:
-                pass
+        if vc.is_connected():
+            await vc.disconnect()
         await delete_msg_safe(ui_msg)
         end_msg = await text_channel.send(
-            f"Our session has returned into the ether. The Avaturtle shall return... 🌑"
+            f"Our session has returned into the ether. The Avaturtle shall return. 🌑 Asé.."
         )
         await delete_msg_safe(end_msg, delay=3600)
 
@@ -803,7 +732,7 @@ async def on_message(message):
     mentioned = bot.user in message.mentions
     if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "spiritual", "avatar", "sleep")):
         try:
-            await message.add_reaction(random.choice(["<a:zprp:1581458561945436211>", "🌌", "🪷", "<a:zamthst:1581163700071698462>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zglxy:1581159707995938937>", "<a:zcndl:1581459843342925885>", "<:trappedthib:1573510206506406049>", "<:bbythib:1567141373524844564>"]))
+            await message.add_reaction(random.choice(["<a:zprp:1581458561945436211>", "🌌", "🪷", "<a:zamthst:1581163700071698462>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zglxy:1581159707995938937>", "<a:zcndl:1581459843342925885>", "<:trappedthib:1573510206506406049", "<:bbythib:1567141373524844564>"]))
         except Exception as e:
             print(f"Failed to add reaction: {e}")
     now_ts = asyncio.get_running_loop().time()
@@ -829,7 +758,7 @@ async def on_message(message):
 
 @bot.event
 async def on_ready():
-    print(f"{bot.user.name} is awake and conscious!")
+    print(f"{bot.user.name} is conscious!")
     bot.loop.create_task(random_guided_scheduler())
 
 
