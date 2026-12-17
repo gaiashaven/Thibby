@@ -27,16 +27,16 @@ PLAYLIST = [
     "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Flute%20Meditation.mp3",
 ]
 
-SLEEP_PLAYLIST = [ 
-    {"https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Sleep%20Meditation%202.mp3": "Theta State Sleep Meditation"},
-    {"https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION%200.mp3": "World Healing Subliminal"},
-    {"https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%201.mp3": "Tingsha Bells (2000 Hz)"},
-    {"https://dn721803.ca.archive.org/0/items/viking-meditation/Body%20mind%20soul%20subliminal.mp3": "Body, Mind & Soul Subliminal"},
-    {"https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3": "432 Hz Flute Cortisol Reset"},
-    {"https://ia601600.us.archive.org/14/items/meditation-7/Meditation%207.mp3": "Avatar's Love (Kalimba)"},
-    {"https://ia601600.us.archive.org/14/items/meditation-7/Meditation%208.mp3": "Return To Me Lullaby (Kalimba)"},
-    {"https://dn721803.ca.archive.org/0/items/viking-meditation/Piano%20meditation%20.mp3": "Soft Piano Resonance"},
-    {"https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION%204.mp3": "Nature Sounds Stillness"},
+SLEEP_PLAYLIST=[
+    {"url":"https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Sleep%20Meditation%202.mp3","theme":"Theta State Sleep Meditation"},
+    {"url":"https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION%200.mp3","theme":"World Healing Subliminal"},
+    {"url":"https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%201.mp3","theme":"Tingsha Bells (2000 Hz)"},
+    {"url":"https://dn721803.ca.archive.org/0/items/viking-meditation/Body%20mind%20soul%20subliminal.mp3","theme":"Body, Mind & Soul Subliminal"},
+    {"url":"https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3","theme":"432 Hz Flute Cortisol Reset"},
+    {"url":"https://ia601600.us.archive.org/14/items/meditation-7/Meditation%207.mp3","theme":"Avatar's Love (Kalimba)"},
+    {"url":"https://ia601600.us.archive.org/14/items/meditation-7/Meditation%208.mp3","theme":"Return To Me Lullaby (Kalimba)"},
+    {"url":"https://dn721803.ca.archive.org/0/items/viking-meditation/Piano%20meditation%20.mp3","theme":"Soft Piano Resonance"},
+    {"url":"https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION%204.mp3","theme":"Nature Sounds Stillness"},
 ]
 
 GUIDED_MEDITATION = [
@@ -262,7 +262,8 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     if isinstance(current_item, dict):
         track_name = current_item.get("theme") or current_item.get("title") or ""
     else:
-        track_name = SLEEP_PLAYLIST.get(current_item, "")
+        track_name = ""
+    name_suffix = f" — *{track_name}*" if track_name else ""
     
     embed = nextcord.Embed(
         description=(
