@@ -28,15 +28,15 @@ PLAYLIST = [
 ]
 
 SLEEP_PLAYLIST = [ 
-    "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Sleep%20Meditation%202.mp3": "Theta State Sleep Meditation",
-    "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION%200.mp3": "World Healing Subliminal",
-    "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%201.mp3": "Tingsha Bells (2000 Hz)",
-    "https://dn721803.ca.archive.org/0/items/viking-meditation/Body%20mind%20soul%20subliminal.mp3": "Body, Mind & Soul Subliminal",
-    "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3": "432 Hz Flute Cortisol Reset",
-    "https://ia601600.us.archive.org/14/items/meditation-7/Meditation%207.mp3": "Avatar's Love (Kalimba)",
-    "https://ia601600.us.archive.org/14/items/meditation-7/Meditation%208.mp3": "Return To Me Lullaby (Kalimba)",
-    "https://dn721803.ca.archive.org/0/items/viking-meditation/Piano%20meditation%20.mp3": "Soft Piano Resonance",
-    "https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION%204.mp3": "Nature Sounds Stillness",
+    {"https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Sleep%20Meditation%202.mp3": "Theta State Sleep Meditation"},
+    {"https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION%200.mp3": "World Healing Subliminal"},
+    {"https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%201.mp3": "Tingsha Bells (2000 Hz)"},
+    {"https://dn721803.ca.archive.org/0/items/viking-meditation/Body%20mind%20soul%20subliminal.mp3": "Body, Mind & Soul Subliminal"},
+    {"https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3": "432 Hz Flute Cortisol Reset"},
+    {"https://ia601600.us.archive.org/14/items/meditation-7/Meditation%207.mp3": "Avatar's Love (Kalimba)"},
+    {"https://ia601600.us.archive.org/14/items/meditation-7/Meditation%208.mp3": "Return To Me Lullaby (Kalimba)"},
+    {"https://dn721803.ca.archive.org/0/items/viking-meditation/Piano%20meditation%20.mp3": "Soft Piano Resonance"},
+    {"https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION%204.mp3": "Nature Sounds Stillness"},
 ]
 
 GUIDED_MEDITATION = [
@@ -592,7 +592,7 @@ async def ase(ctx, *, channel_name: str = None):
         mode="Asé Resonance",
         loops=1,
         start_text="🌕 Asé seeker. Come meditate with me in *{channel}* and elevate Earth's resonance.",
-        end_text="🌑 Our journey is complete. The Avaturtle will return...",
+        end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
 
