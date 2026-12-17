@@ -263,7 +263,7 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
         track_name = current_item.get("theme") or current_item.get("title") or ""
     else:
         track_name = ""
-    name_suffix = f" __{track_name}__" if track_name else ""
+    name_suffix = f" -- __{track_name}__" if track_name else ""
     
     embed = nextcord.Embed(
         description=(
