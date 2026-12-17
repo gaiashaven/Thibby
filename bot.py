@@ -385,12 +385,21 @@ class MeditationControlView(nextcord.ui.View):
 
     @nextcord.ui.button(label="Stop", style=nextcord.ButtonStyle.red, emoji="🪬", row=1)
     async def stop_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
-        if self.vc and self.vc.is_connected():
-            await self.vc.disconnect()
-            self.stop()
-            await interaction.response.send_message("🪬 Journey ended. The Avaturtle rests.", ephemeral=True, delete_after=5)
-        else:
-            await interaction.response.send_message("🧿 I am not in a voice channel, seeker.", ephemeral=True, delete_after=5)
+        await interaction.response.defer(ephemeral=True)
+        guild_id = interaction.guild.id if interaction.guild else None
+        if guild_id is not None:
+            stopped_early.add(guild_id)
+            active_sessions.discard(guild_id)
+            active_playlist_states.pop(guild_id, None)
+            active_session_tokens.pop(guild_id, None)
+
+        if self.vc:
+            try:
+                await self.vc.disconnect()
+            except Exception as e:
+                print(f"Stop button disconnect error: {e}")
+        self.stop()
+        await interaction.followup.send("🪬 Journey ended. The Avaturtle rests.", ephemeral=True)
 
 
 async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mode: str, loops: int, start_text: str, end_text: str, end_delay: float):
@@ -424,7 +433,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
 
     active_sessions.add(voice_channel.guild.id)
     session_quote = await generate_session_parable(mode, channel=ctx.channel)
-    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0, "quote": session_quote, "interrupt_track": None, "header_emoji": random.choice(THIBBY_EMOJIS),}
+    state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0, "quote": session_quote, "interrupt_track": None, "stopped": False, "header_emoji": random.choice(THIBBY_EMOJIS),}
     active_playlist_states[voice_channel.guild.id] = state
     embed = build_control_embed(state, voice_channel.name)
     panel_msg = await voice_channel.send(embed=embed)
@@ -470,9 +479,33 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     state["mode"] = original_mode
                     if active_session_tokens.get(guild_id) != my_token:
                         return
+                    if state.get("interrupt_track"):
+                    guided = state["interrupt_track"]
+                    state["interrupt_track"] = None
+                    state["action"] = None
+                    original_mode = state["mode"]
+                    state["mode"] = f"Spontaneous Guided Ascension"
+
+                    guided_embed = build_guided_embed(
+                        track=guided,
+                        channel_name=voice_channel.name,
+                        mode_label=state["mode"],
+                        quote=state.get("quote", ""),
+                        header_emoji=state.get("header_emoji"),
+                    )
+                    try:
+                        await view.msg.edit(embed=guided_embed, view=None)
+                    except Exception:
+                        pass
+
+                    await play_track_with_guard(vc, guided["url"], state["volume"])
+                    
+                    state["mode"] = original_mode
+                    if active_session_tokens.get(guild_id) != my_token:
+                        return
+                    if state.get("stopped") or guild_id in stopped_early:
+                        return
                     if not vc.is_connected():
-                        if guild_id in stopped_early:
-                            return
                         try:
                             vc = await connect_clean(voice_channel)
                             view.vc = vc
@@ -669,7 +702,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
     # Case 1: Only interrupt an active !sleep session
     if (
         running_state
-        and running_state.get("mode") == "8-Hour Sleep Field"
+        and running_state.get("mode") == "Sleep Session"
         and existing_vc
         and existing_vc.is_connected()
     ):
