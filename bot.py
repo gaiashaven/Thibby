@@ -28,15 +28,15 @@ PLAYLIST = [
 ]
 
 SLEEP_PLAYLIST = [ 
-    "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Sleep%20Meditation%202.mp3",
-    "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION%200.mp3",
-    "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%201.mp3",
-    "https://dn721803.ca.archive.org/0/items/viking-meditation/Body%20mind%20soul%20subliminal.mp3",
-    "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3",
-    "https://ia601600.us.archive.org/14/items/meditation-7/Meditation%207.mp3",
-    "https://ia601600.us.archive.org/14/items/meditation-7/Meditation%208.mp3",
-    "https://dn721803.ca.archive.org/0/items/viking-meditation/Piano%20meditation%20.mp3",
-    "https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION%204.mp3",
+    "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Sleep%20Meditation%202.mp3": "Theta State Sleep Meditation",
+    "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION%200.mp3": "World Healing Subliminal",
+    "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%201.mp3": "Tingsha Bells (2000 Hz)",
+    "https://dn721803.ca.archive.org/0/items/viking-meditation/Body%20mind%20soul%20subliminal.mp3": "Body, Mind & Soul Subliminal",
+    "https://ia601605.us.archive.org/21/items/jhene-aiko-psilocybin-639hz/Vibe%20Flute%203%20Meditation.mp3": "432 Hz Flute Cortisol Reset",
+    "https://ia601600.us.archive.org/14/items/meditation-7/Meditation%207.mp3": "Avatar's Love (Kalimba)",
+    "https://ia601600.us.archive.org/14/items/meditation-7/Meditation%208.mp3": "Return To Me Lullaby (Kalimba)",
+    "https://dn721803.ca.archive.org/0/items/viking-meditation/Piano%20meditation%20.mp3": "Soft Piano Resonance",
+    "https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION%204.mp3": "Nature Sounds Stillness",
 ]
 
 GUIDED_MEDITATION = [
@@ -258,12 +258,18 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     quote_txt = state.get("quote", "").strip().strip("*")
     quote_block = f"\n\n*{quote_txt}*" if quote_txt else ""
     header_emoji = state.get("header_emoji") or random.choice(THIBBY_EMOJIS)
+    current_item = state["playlist"][state["index"]]
+    if isinstance(current_item, dict):
+        track_name = current_item.get("theme") or current_item.get("title") or ""
+    else:
+        track_name = SLEEP_PLAYLIST.get(current_item, "")
+    
     embed = nextcord.Embed(
         description=(
             f"## Thibby's Harmonic Controls {header_emoji}\n"
             f"Resonating in **{channel_name}**.{quote_block}\n\n"
             f"🌕 **Mode:** {state['mode']}\n"
-            f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`\n"
+            f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`{name_suffix}\n"
             f"💫 **Loop:** {loop_txt}\n"
             f"🔊 **Volume:** {vol_txt}"
         ),
@@ -444,7 +450,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     state["interrupt_track"] = None
                     state["action"] = None
                     original_mode = state["mode"]
-                    state["mode"] = f"{guided['duration']} — Guided {guided['theme']}"
+                    state["mode"] = f"Spontaneous Guided Ascension"
 
                     guided_embed = build_guided_embed(
                         track=guided,
@@ -488,7 +494,10 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     await view.repost()
                     last_posted_index = state["index"]
                 
-                await play_track_with_guard(vc, playlist[state["index"]], state["volume"])
+                current_track = playlist[state["index"]]
+                track_url = current_track["url"] if isinstance(current_track, dict) else current_track
+                
+                await play_track_with_guard(vc, track_url, state["volume"])
                 if active_session_tokens.get(guild_id) != my_token:
                     return
                 if not vc.is_connected():
@@ -594,10 +603,10 @@ async def sleep(ctx, *, channel_name: str = None):
         ctx,
         channel_name,
         SLEEP_PLAYLIST,
-        mode="8-Hour Sleep Field",
-        loops=3,
+        mode="Thibby's Sleep Session",
+        loops=18,
         start_text="🌕 Asé seeker. I will begin our 8 hour session in *{channel}*. Join me...",
-        end_text="🌗 Our deep night journey is complete. May you rest peacefully! The Avaturtle will return...",
+        end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
 
