@@ -263,7 +263,7 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
         track_name = current_item.get("theme") or current_item.get("title") or ""
     else:
         track_name = ""
-    name_suffix = f" -- __{track_name}__" if track_name else ""
+    name_suffix = f" - __{track_name}__" if track_name else ""
     
     embed = nextcord.Embed(
         description=(
@@ -592,7 +592,7 @@ async def ase(ctx, *, channel_name: str = None):
         PLAYLIST,
         mode="Asé Resonance",
         loops=1,
-        start_text="🪷 Asé seeker. Join me in *{channel}* and let us elevate Earth's resonance.",
+        start_text="🪷 Asé seeker. Join me in *Meditation* and let us elevate Earth's resonance.",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
@@ -606,7 +606,7 @@ async def sleep(ctx, *, channel_name: str = None):
         SLEEP_PLAYLIST,
         mode="Sleep Session",
         loops=18,
-        start_text="🪷 Asé seeker. Join me as I begin our sleep session in *{channel}*...",
+        start_text="🪷 Asé seeker. Join me as I begin our sleep session in *Meditation*...",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
