@@ -479,7 +479,8 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     state["mode"] = original_mode
                     if active_session_tokens.get(guild_id) != my_token:
                         return
-                    if state.get("interrupt_track"):
+                
+                if state.get("interrupt_track"):
                     guided = state["interrupt_track"]
                     state["interrupt_track"] = None
                     state["action"] = None
