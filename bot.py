@@ -604,9 +604,9 @@ async def sleep(ctx, *, channel_name: str = None):
         ctx,
         channel_name,
         SLEEP_PLAYLIST,
-        mode="Thibby's Sleep Session",
+        mode="Sleep Session",
         loops=18,
-        start_text="Asé seeker. I will begin our sleep session in *{channel}*. Join me...",
+        start_text="Asé seeker. Join me as I begin our sleep session in *{channel}*...",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
