@@ -210,7 +210,7 @@ async def connect_clean(voice_channel: nextcord.VoiceChannel):
         except Exception:
             pass
         await asyncio.sleep(0.5)
-    return await voice_channel.connect()
+    return await asyncio.wait_for(voice_channel.connect(timeout=15.0, reconnect=True), timeout=20.0)
 
 
 async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: float = 1.0):
@@ -449,13 +449,18 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
             state["index"] = 0
             while state["index"] < len(playlist):
                 if not vc.is_connected():
-                    if guild_id in stopped_early:
-                        return
-                    try:
-                        vc = await connect_clean(voice_channel)
-                        view.vc = vc
-                    except Exception as e:
-                        print(f"Sleep reconnect failed: {e}")
+                    reconnected = False
+                    for attempt in range(3):
+                        try:
+                            vc = await connect_clean(voice_channel)
+                            view.vc = vc
+                            last_posted_index = None
+                            reconnected = True
+                            break
+                        except Exception as e:
+                            print(f"Sleep reconnect attempt {attempt + 1} failed ({type(e).__name__}): {e!r}")
+                            await asyncio.sleep(3)
+                    if not reconnected:
                         return
                     
                 if state.get("interrupt_track"):
