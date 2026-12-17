@@ -448,6 +448,10 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         for _ in range(loops):
             state["index"] = 0
             while state["index"] < len(playlist):
+                if active_session_tokens.get(guild_id) != my_token:
+                    return
+                if state.get("stopped") or guild_id in stopped_early:
+                    return
                 if not vc.is_connected():
                     reconnected = False
                     for attempt in range(3):
@@ -463,32 +467,8 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     if not reconnected:
                         return
                     
-                if state.get("interrupt_track"):
-                    guided = state["interrupt_track"]
-                    state["interrupt_track"] = None
-                    state["action"] = None
-                    original_mode = state["mode"]
-                    state["mode"] = f"Spontaneous Guided Ascension"
-
-                    guided_embed = build_guided_embed(
-                        track=guided,
-                        channel_name=voice_channel.name,
-                        mode_label=state["mode"],
-                        quote=state.get("quote", ""),
-                        header_emoji=state.get("header_emoji"),
-                    )
-                    try:
-                        await view.msg.edit(embed=guided_embed, view=None)
-                    except Exception:
-                        pass
-
-                    await play_track_with_guard(vc, guided["url"], state["volume"])
-
-                    state["mode"] = original_mode
-                    if active_session_tokens.get(guild_id) != my_token:
-                        return
                 
-                if state.get("interrupt_track"):
+               if state.get("interrupt_track"):
                     guided = state["interrupt_track"]
                     state["interrupt_track"] = None
                     state["action"] = None
@@ -507,20 +487,26 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     except Exception:
                         pass
 
-                    await play_track_with_guard(vc, guided["url"], state["volume"])
-                    
-                    state["mode"] = original_mode
-                    if active_session_tokens.get(guild_id) != my_token:
-                        return
-                    if state.get("stopped") or guild_id in stopped_early:
-                        return
-                    if not vc.is_connected():
+                await play_track_with_guard(vc, track_url, state["volume"])
+                
+                state["mode"] = original_mode
+                if active_session_tokens.get(guild_id) != my_token:
+                    return
+                if state.get("stopped") or guild_id in stopped_early:
+                    return
+                if not vc.is_connected():
+                    reconnected = False
+                    for attempt in range(3):
                         try:
                             vc = await connect_clean(voice_channel)
                             view.vc = vc
+                            reconnected = True
+                            break
                         except Exception as e:
-                            print(f"Sleep session reconnect failed: {e}")
-                            return
+                            print(f"Sleep reconnect after track attempt {attempt + 1} failed ({type(e).__name__}): {e!r}")
+                            await asyncio.sleep(3)
+                    if not reconnected:
+                        return
                         
                     text_ch = bot.get_channel(TEXT_CHANNEL_ID)
                     if text_ch:
@@ -543,16 +529,22 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                 await play_track_with_guard(vc, track_url, state["volume"])
                 if active_session_tokens.get(guild_id) != my_token:
                     return
+                if state.get("stopped") or guild_id in stopped_early:
+                    return
                 if not vc.is_connected():
-                    if guild_id in stopped_early:
+                    reconnected = False
+                    for attempt in range(3):
+                        try:
+                            vc = await connect_clean(voice_channel)
+                            view.vc = vc
+                            last_posted_index = None
+                            reconnected = True
+                            break
+                        except Exception as e:
+                            print(f"Sleep reconnect after track attempt {attempt + 1} failed ({type(e).__name__}): {e!r}")
+                            await asyncio.sleep(3)
+                    if not reconnected:
                         return
-                    try:
-                       vc = await connect_clean(voice_channel)
-                       view.vc = vc
-                       last_posted_index = None
-                    except Exception as e:
-                       print(f"Sleep session reconnect after track failed: {e}")
-                       return
                 
                 if state["action"] == "skip":
                     state["index"] = min(len(playlist) - 1, state["index"] + 1)
