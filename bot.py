@@ -698,7 +698,7 @@ async def random_guided_scheduler():
         hhmm = now_utc.strftime("%H:%M")
         if hhmm in daily_times:
             daily_times.remove(hhmm)
-            bot.loop.create_task(run_guided_session(random.choice(GUIDED_MEDITATION), random.randint(5, 10)))
+            bot.loop.create_task(run_guided_session(random.choice(GUIDED_MEDITATION), random.randint(1, 2)))
 
         await asyncio.sleep(30)
 
