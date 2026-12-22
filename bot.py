@@ -106,11 +106,11 @@ async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 
 
 
 async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int, channel=None) -> str:
-    fallback = f"The cosmic tide shifts in {minutes_until} minutes... a **{duration}** frequency of *{theme}* awaits in the Meditation Voice Channel. 🌌"
+    fallback = f"The cosmic tide shifts in {minutes_until} minutes... a **{duration}** frequency of *{theme}* awaits in <#{VOICE_CHANNEL_ID}>. 🌌"
     prompt = (
         f"You are Thibby the Cosmic Avatar Turtle (Avaturtle) on Gaia's Haven. "
         f"Refer to members poetically as '<@&{ROLE_TO_PING_ID}>' or my <@&{ROLE_TO_PING_ID}>'. "
-        f"Write a short, mysterious, poetic 1-2 sentence invitation summoning seekers to a voice meditation "
+        f"Write a short, mysterious, poetic 1-2 sentence invitation summoning seekers to a meditation in <#{VOICE_CHANNEL_ID}>. "
         f"COUNTDOWN UNTIL START: It starts in {minutes_until} minutes. The session is (describe '{theme}') and lasts {duration} long. "
         f"No hashtags, no brackets, meta commentary, en dashes, or em dashes. Use commas or periods instead. "
     )
@@ -532,7 +532,7 @@ async def moon(ctx, *, channel_name: str = None):
 
     track = random.choice(GUIDED_MEDITATION)
     start_msg = await ctx.send(
-        f"I call your spirit unto *{voice_channel.name}* for __{track['theme']}__. I await your arrival seeker..."
+        f"I call your spirit unto <#{VOICE_CHANNEL_ID}> for __{track['theme']}__. I await your arrival seeker..."
     )
     try:
         vc = await connect_clean(voice_channel)
@@ -563,7 +563,7 @@ async def ase(ctx, *, channel_name: str = None):
         PLAYLIST,
         mode="Asé Resonance",
         loops=1,
-        start_text="🌕 Asé seeker. Join me in *{channel}* as i begin our ambient session.",
+        start_text="Asé seeker. Join me in <#{VOICE_CHANNEL_ID}> as i begin our ambient session.",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
@@ -577,7 +577,7 @@ async def sleep(ctx, *, channel_name: str = None):
         SLEEP_PLAYLIST,
         mode="Sleep Session",
         loops=18,
-        start_text="🌕 Asé seeker. I will begin our sleep session in *{channel}*. Join me...",
+        start_text="Asé seeker. Join me as I begin our sleep session in <#{VOICE_CHANNEL_ID}>...",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
