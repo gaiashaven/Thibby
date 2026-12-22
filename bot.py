@@ -110,7 +110,7 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int,
     prompt = (
         f"You are Thibby the Cosmic Avatar Turtle (Avaturtle) on Gaia's Haven. "
         f"Refer to members poetically as '<@&{ROLE_TO_PING_ID}>' or my <@&{ROLE_TO_PING_ID}>'. "
-        f"Write a short, mysterious, poetic 1-2 sentence invitation summoning seekers to a meditation in <#{VOICE_CHANNEL_ID}>. "
+        f"Write a short, mysterious, poetic 1-2 sentence invitation summoning seekers to a meditation. "
         f"COUNTDOWN UNTIL START: It starts in {minutes_until} minutes. The session is (describe '{theme}') and lasts {duration} long. "
         f"No hashtags, no brackets, meta commentary, en dashes, or em dashes. Use commas or periods instead. "
     )
@@ -243,7 +243,7 @@ async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: floa
             print(f"Voice socket error during playback: {e}")
             return
 
-THIBBY_EMOJIS = ["<a:zvibe:1581480038849581178>", "<a:zportal:1584901915047759882>",  "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zprp:1581458561945436211>"]
+THIBBY_EMOJIS = ["<a:zvibe:1581480038849581178>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zprp:1581458561945436211>"]
 
 def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     loop_txt = "ON ♾️" if state["loop_track"] else "OFF"
@@ -604,9 +604,9 @@ async def run_guided_session(track: dict, lead_minutes: int):
     if not text_channel or not voice_channel:
         return
 
-    rollcall_emojis = ["🌙", "🪷", "🌌", "✨", "🪬", "💫", "<:trappedthib:1573510206506406049>", "<:crownstate:1581285854763290675>", "<:avakitty:1581151626117259296>"]
+    rollcall_emojis = ["🌙", "🪷", "🌌", "✨", "🪬", "💫", "<:trappedthib:1573510206506406049>", "<:crownstate:1581285854763290675>", "<:avakitty:1581151626117259296>", "<a:zprp:1581458561945436211>"]
     chosen_emoji = random.choice(rollcall_emojis)
-    title_emojis = ["<a:zvibe:1581480038849581178>", "<a:zamthst:1581163700071698462>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zglxy:1581159707995938937>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<:zzen:1581487995981406210>"]
+    title_emojis = ["<a:zvibe:1581480038849581178>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>"]
     title_emoji = random.choice(title_emojis)
     
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
@@ -615,7 +615,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
         description=(
             f"# {clean_duration} Meditation.. {title_emoji}\n"
             f"{cryptic_text}\n\n"
-            f"*Choose {chosen_emoji} if you shall join me in **{voice_channel.name}**...*"
+            f"*Choose {chosen_emoji} if you shall join me in <#{VOICE_CHANNEL_ID}>...*"
         ),
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
@@ -736,7 +736,7 @@ async def on_message(message):
     mentioned = bot.user in message.mentions
     if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "spiritual", "avatar", "sleep")):
         try:
-            await message.add_reaction(random.choice(["<a:zprp:1581458561945436211>", "🌌", "🪷", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zportal:1584901915047759882>",  "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:trappedthib:1573510206506406049", "<:bbythib:1567141373524844564>"]))
+            await message.add_reaction(random.choice(["<a:zprp:1581458561945436211>", "🌌", "🪷", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:trappedthib:1573510206506406049", "<:bbythib:1567141373524844564>"]))
         except Exception as e:
             print(f"Failed to add reaction: {e}")
     now_ts = asyncio.get_running_loop().time()
