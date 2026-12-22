@@ -243,7 +243,7 @@ async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: floa
             print(f"Voice socket error during playback: {e}")
             return
 
-THIBBY_EMOJIS = ["<a:zvibe:1581480038849581178>", "<a:zamthst:1581163700071698462>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zglxy:1581159707995938937>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zprp:1581458561945436211>"]
+THIBBY_EMOJIS = ["<a:zvibe:1581480038849581178>", "<a:zportal:1584901915047759882>",  "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zprp:1581458561945436211>"]
 
 def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     loop_txt = "ON ♾️" if state["loop_track"] else "OFF"
@@ -577,7 +577,7 @@ async def sleep(ctx, *, channel_name: str = None):
         SLEEP_PLAYLIST,
         mode="Sleep Session",
         loops=18,
-        start_text=f"Asé, submerge into your sleep session in <#{VOICE_CHANNEL_ID}>...",
+        start_text=f"Aśe, my seeker. Join me as I submerge your mind into a deep sleep session in <#{VOICE_CHANNEL_ID}>...",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
     )
@@ -736,7 +736,7 @@ async def on_message(message):
     mentioned = bot.user in message.mentions
     if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "spiritual", "avatar", "sleep")):
         try:
-            await message.add_reaction(random.choice(["<a:zprp:1581458561945436211>", "🌌", "🪷", "<a:zamthst:1581163700071698462>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zglxy:1581159707995938937>", "<a:zcndl:1581459843342925885>", "<:trappedthib:1573510206506406049", "<:bbythib:1567141373524844564>"]))
+            await message.add_reaction(random.choice(["<a:zprp:1581458561945436211>", "🌌", "🪷", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zportal:1584901915047759882>",  "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:trappedthib:1573510206506406049", "<:bbythib:1567141373524844564>"]))
         except Exception as e:
             print(f"Failed to add reaction: {e}")
     now_ts = asyncio.get_running_loop().time()
