@@ -123,12 +123,13 @@ async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 
 
 
 async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int, channel=None) -> str:
-    fallback = f"The cosmic tide shifts in {minutes_until} minutes... a **{duration}** frequency of *{theme}* awaits in <#{VOICE_CHANNEL_ID}>. 🌌"
+    timing_text = "begins now" if minutes_until <= 0 else f"begins in {minutes_until} minutes"
+    fallback = f"The astral tide shifts... a **{duration}** frequency of *{theme}* {timing_text} in <#{VOICE_CHANNEL_ID}>. 🌌"
     prompt = (
         f"You are Thibby the Cosmic Avatar Turtle (Avaturtle) on Gaia's Haven. "
-        f"Refer to members poetically as '<@&{ROLE_TO_PING_ID}>' or my <@&{ROLE_TO_PING_ID}>'. "
+        f"Refer to members poetically as '<@&{ROLE_TO_PING_ID}>' or 'my <@&{ROLE_TO_PING_ID}>'. "
         f"Write a short, mysterious, poetic 1-2 sentence invitation summoning seekers to a meditation. "
-        f"COUNTDOWN UNTIL START: It starts in {minutes_until} minutes. The session is (describe '{theme}') and lasts {duration} long. "
+        f"TIMING: It {timing_text}. The session is (describe '{theme}') and lasts {duration} long. "
         f"No hashtags, no brackets, meta commentary, en dashes, or em dashes. Use commas or periods instead. "
     )
     return await greenpt_chat(prompt, max_tokens=400, temperature=0.85) or fallback
@@ -691,7 +692,7 @@ class GuidedMeditationSelect(nextcord.ui.Select):
             return
 
         if choice == "affirm":
-            await interaction.followup.send("✨ Starting your **10 Minute Affirmations** in Voice...", ephemeral=True)
+            await interaction.followup.send("✨ Starting your **10 Minute Affirmations** in <#{VOICE_CHANNEL_ID}>...", ephemeral=True)
             vc = await connect_clean(voice_channel)
             try:
                 await run_affirmations_session(vc, minutes=10)
@@ -756,7 +757,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
         description=(
             f"# {clean_duration} Meditation.. {title_emoji}\n"
             f"{cryptic_text}\n\n"
-            f"*Choose {chosen_emoji} if you shall join me in <#{VOICE_CHANNEL_ID}>...*"
+            f"*Choose {chosen_emoji} if you joined me in <#{VOICE_CHANNEL_ID}>...*"
         ),
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
@@ -774,7 +775,6 @@ async def run_guided_session(track: dict, lead_minutes: int):
     if owns_wait_window:
         waiting_session_end_ts = time.time() + (lead_minutes * 60)
 
-    bot.loop.create_task(delete_msg_safe(warning_msg, delay=3600))
     try:
         await asyncio.sleep(lead_minutes * 60)
     finally:
@@ -818,11 +818,10 @@ async def run_guided_session(track: dict, lead_minutes: int):
     finally:
         if vc.is_connected():
             await vc.disconnect()
-        await delete_msg_safe(ui_msg)
         end_msg = await text_channel.send(
-            f"Our session has returned into the ether. The Avaturtle shall return. 🌑 Asé.."
+            f"Our session id complete. The Avaturtle will return...🌑"
         )
-        await delete_msg_safe(end_msg, delay=3600)
+        await delete_msg_safe(end_msg, delay=300)
 
 
 async def run_scheduled_affirmations(lead_minutes: int = 10):
@@ -832,13 +831,6 @@ async def run_scheduled_affirmations(lead_minutes: int = 10):
     voice_channel = bot.get_channel(VOICE_CHANNEL_ID)
     if not voice_channel:
         return
-
-    if text_channel:
-        invite_msg = await text_channel.send(
-            f"✨ **10 Minute Affirmations** begin in {lead_minutes} minutes in <#{VOICE_CHANNEL_ID}>. "
-            f"Come settle in for worthiness, beauty, physical strength, and spirit."
-        )
-        bot.loop.create_task(delete_msg_safe(invite_msg, delay=3600))
 
     try:
         vc = await connect_clean(voice_channel)
