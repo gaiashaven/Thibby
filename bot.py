@@ -773,7 +773,7 @@ class DrawTicketView(nextcord.ui.View):
         super().__init__(timeout=None)
 
     @nextcord.ui.button(
-        label="Draw Your Ticket",
+        label="Summon",
         style=nextcord.ButtonStyle.blurple,
         emoji="<a:zspell:1581163682770059324>",
         custom_id="thibby:draw_ticket",  # required for persistence across restarts
@@ -815,7 +815,7 @@ class DrawTicketView(nextcord.ui.View):
 
         await interaction.response.send_message(
             f"<a:zprp:1581458561945436211> Your ticket for today is **{lucky.mention}**.\n"
-            f"Send them a message with love, prayers, or good intentions right here in the channel! 🪷",
+            f"Send them a message with love, prayers, or good intentions right here in this channel, Defender. 🪷",
             ephemeral=True,
         )
 
@@ -826,8 +826,8 @@ async def repost_ticket_panel(channel):
     old_msg = last_ticket_panel_msg
     embed = nextcord.Embed(
         description=(
-            "## Draw Your Ticket <a:zspell:1581163682770059324>\n"
-            "Press the button below to draw a random member of Gaia's Haven.\n\n"
+            "## Summon Your Ticket <a:zspell:1581163682770059324>\n"
+            "Press the button below to love a friend in Gaia's Haven.\n\n"
             "Send them love, prayers, or good intentions today. 🪷"
         ),
         color=0x5e11f7,
