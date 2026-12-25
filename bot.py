@@ -711,10 +711,11 @@ async def on_message(message):
     global last_ai_reply_time
     await bot.process_commands(message)
     if message.author == bot.user or message.content.startswith("!"):
-        
-    if message.channel.id == TICKET_CHANNEL_ID
-        await repost_ticket_panel(message.channel)
         return
+        
+    if message.channel.id == TICKET_CHANNEL_ID:
+        await repost_ticket_panel(message.channel)
+        return 
    
     is_from_tammy = message.author.id == TAMMY_ID
 
