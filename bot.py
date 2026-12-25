@@ -402,7 +402,7 @@ async def run_labeled_vc_session(vc: nextcord.VoiceClient, label: str, coro):
             await set_voice_status(channel_id, "")
 
 
-THIBBY_EMOJIS = ["<a:zvibe:1581480038849581178>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zprp:1581458561945436211>"]
+THIBBY_EMOJIS = ["<a:zvibe:1581480038849581178>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zsleep:1585959400898826240>", "<a:zpotion:1584906059431149609>", "<a:zqueen:1585960917856821348>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zprp:1581458561945436211>"]
 
 def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     loop_txt = "ON ♾️" if state["loop_track"] else "OFF"
@@ -419,7 +419,7 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     
     embed = nextcord.Embed(
         description=(
-            f"## Thibby's Harmonic Controls <a:zluna:1584902556965150791>\n"
+            f"## Thibby's Harmonic Controls <a:zsleep:1585959400898826240>\n"
             f"**{channel_name}**.{quote_block}\n\n"
             f"🌕 **Mode:** {state['mode']}\n"
             f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`{name_suffix}\n"
