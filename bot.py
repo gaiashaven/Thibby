@@ -813,7 +813,7 @@ class DrawTicketView(nextcord.ui.View):
         daily_ticket_draws[key] = {"day": today_str, "target_id": lucky.id}
 
         await interaction.response.send_message(
-            f"<a:zprp:1581458561945436211> Your ticket for today is **{lucky.mention}**.\n"
+            f"<a:zprp:1581458561945436211> Your ticket for today is **{lucky.mention}**.\n",
             ephemeral=True,
         )
 
