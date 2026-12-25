@@ -14,7 +14,7 @@ TOKEN = os.environ.get("DISCORD_TOKEN")
 
 TAMMY_ID = 1557954041605132390  
 THIBBY_ID = 1560168560867938314
-TEXT_CHANNEL_ID = 1568925058926248066
+TEXT_CHANNEL_ID = 1562785873429274624
 TICKET_CHANNEL_ID = 1585806712667902073 
 VOICE_CHANNEL_ID = 1562785873429274624
 ROLE_TO_PING_ID = 1563428437513740418
@@ -69,7 +69,7 @@ async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_V
         return
     out_path = "/tmp/thibby_voice.mp3"
     # Negative rate slows delivery; negative pitch lowers register
-    communicate = edge_tts.Communicate(text, voice, rate="-12%", pitch="-5Hz")
+    communicate = edge_tts.Communicate(text, voice, rate="-13%", pitch="-5Hz")
     await communicate.save(out_path)
     vc.play(nextcord.FFmpegPCMAudio(out_path))
     while vc.is_playing():
@@ -271,7 +271,7 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
     end_time = time.time() + (minutes * 60)
     await speak_in_vc(
         vc,
-        "Welcome, Defender. Take a slow, deep breath in, and let your shoulders drop as we begin ten minutes of affirmations."
+        "Welcome, Defender. I'm Thibby! Take a slow, deep breath in, and relax as we begin ten minutes of affirmations."
     )
     await asyncio.sleep(6)
 
@@ -282,16 +282,16 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
 
         prompt = (
             f"You are Thibby the Cosmic Avatar Turtle guiding a calm 10-minute voice affirmation session. "
-            f"Write ONE soothing, heartfelt spoken affirmation (1 to 2 short sentences) focused on {pillar}. "
+            f"Write 5 soothing, heartfelt spoken affirmations (5 short sentences) focused on {pillar}. "
             f"Speak directly to the listener using 'you' and 'your'. "
             f"No emojis, no hashtags, no brackets, no quotation marks, no meta commentary."
         )
-        line = await greenpt_chat(prompt, max_tokens=100, temperature=0.9) or fallback
+        line = await greenpt_chat(prompt, max_tokens=200, temperature=0.9) or fallback
         await speak_in_vc(vc, line)
-        await asyncio.sleep(15)  # quiet breathing pause between affirmations
+        await asyncio.sleep(7)  
 
     if vc.is_connected():
-        await speak_in_vc(vc, "Carry these truths gently with you. Asé.")
+        await speak_in_vc(vc, "I hope I eased your burden, Defender. Thibby will return.")
 
 
 THIBBY_EMOJIS = ["<a:zvibe:1581480038849581178>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zprp:1581458561945436211>"]
@@ -311,8 +311,8 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     
     embed = nextcord.Embed(
         description=(
-            f"## Thibby's Harmonic Controls {header_emoji}\n"
-            f"Resonating in **{channel_name}**.{quote_block}\n\n"
+            f"## Thibby's Harmonic Controls <a:zluna:1584902556965150791>\n"
+            f"**{channel_name}**.{quote_block}\n\n"
             f"🌕 **Mode:** {state['mode']}\n"
             f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`{name_suffix}\n"
             f"💫 **Loop:** {loop_txt}\n"
@@ -331,7 +331,7 @@ def build_guided_embed(track: dict, channel_name: str, mode_label: str, quote: s
     embed = nextcord.Embed(
         description=(
             f"## Thibby's Guided Session {emoji}\n"
-            f"Resonating in **{channel_name}**.{quote_block}\n\n"
+            f"**{channel_name}**.{quote_block}\n\n"
             f"🌕 **Mode:** {mode_label}\n"
             f"🪷 **Passage:** {track['theme']}\n"
             f"⏳ **Duration:** `{track['duration']}`"
@@ -737,8 +737,11 @@ async def slash_meditate(interaction: nextcord.Interaction):
     )
 
 async def run_guided_session(track: dict, lead_minutes: int):
+    global waiting_session_end_ts
     text_channel = bot.get_channel(TEXT_CHANNEL_ID)
     voice_channel = bot.get_channel(VOICE_CHANNEL_ID)
+    if waiting_session_end_ts is not None:
+        return
     if not text_channel or not voice_channel:
         return
 
@@ -767,13 +770,16 @@ async def run_guided_session(track: dict, lead_minutes: int):
     except Exception:
         pass
 
-    global waiting_session_end_ts
-    waiting_session_end_ts = time.time() + (lead_minutes * 60)
+    owns_wait_window = waiting_session_end_ts is None
+    if owns_wait_window:
+        waiting_session_end_ts = time.time() + (lead_minutes * 60)
+
     bot.loop.create_task(delete_msg_safe(warning_msg, delay=3600))
     try:
         await asyncio.sleep(lead_minutes * 60)
     finally:
-        waiting_session_end_ts = None
+        if owns_wait_window:
+            waiting_session_end_ts = None
 
     guild_id = voice_channel.guild.id
     running_state = active_playlist_states.get(guild_id)
@@ -781,7 +787,8 @@ async def run_guided_session(track: dict, lead_minutes: int):
 
     # Case 1: Only interrupt an active !sleep session
     if (
-        running_state
+        waiting_session_end_ts is None
+        and running_state
         and running_state.get("mode") == "Sleep Session"
         and existing_vc
         and existing_vc.is_connected()
@@ -818,6 +825,95 @@ async def run_guided_session(track: dict, lead_minutes: int):
         await delete_msg_safe(end_msg, delay=3600)
 
 
+async def run_scheduled_affirmations(lead_minutes: int = 10):
+    global waiting_session_end_ts
+
+    text_channel = bot.get_channel(TEXT_CHANNEL_ID)
+    voice_channel = bot.get_channel(VOICE_CHANNEL_ID)
+    if not voice_channel:
+        return
+
+    if text_channel:
+        invite_msg = await text_channel.send(
+            f"✨ **10 Minute Affirmations** begin in {lead_minutes} minutes in <#{VOICE_CHANNEL_ID}>. "
+            f"Come settle in for worthiness, beauty, physical strength, and spirit."
+        )
+        bot.loop.create_task(delete_msg_safe(invite_msg, delay=3600))
+
+    try:
+        vc = await connect_clean(voice_channel)
+    except Exception as e:
+        print(f"Affirmations VC connect failed: {e}")
+        return
+
+    waiting_session_end_ts = time.time() + (lead_minutes * 60)
+    try:
+        await asyncio.sleep(lead_minutes * 60)
+    finally:
+        waiting_session_end_ts = None
+
+    if not vc.is_connected():
+        return
+
+    try:
+        await run_affirmations_session(vc, minutes=10)
+    finally:
+        if vc.is_connected():
+            await vc.disconnect()
+        if text_channel:
+            end_msg = await text_channel.send(
+                "Our 10-minute affirmations have dissolved into the ether. Asé. 🪷"
+            )
+            bot.loop.create_task(delete_msg_safe(end_msg, delay=3600))
+
+async def daily_affirmations_scheduler():
+    await bot.wait_until_ready()
+    scheduled_day = None
+    affirmation_min: int | None = None
+    triggered_today = False
+
+    while not bot.is_closed():
+        now_utc = datetime.now(timezone.utc)
+        today_str = now_utc.strftime("%Y-%m-%d")
+
+        if scheduled_day != today_str:
+            scheduled_day = today_str
+            affirmation_min = random.randint(0, 23 * 60 + 59)
+            triggered_today = False
+            print(f"Today's Affirmations (UTC): {affirmation_min // 60:02d}:{affirmation_min % 60:02d}")
+
+        now_min = now_utc.hour * 60 + now_utc.minute
+
+        if triggered_today or affirmation_min is None:
+            await bot.change_presence(
+                activity=nextcord.CustomActivity(name="🪷 Next affirmations tomorrow")
+            )
+        else:
+            diff = affirmation_min - now_min
+            if diff <= 0:
+                triggered_today = True
+                await bot.change_presence(
+                    activity=nextcord.CustomActivity(name="✨ Affirmations in progress")
+                )
+                bot.loop.create_task(run_scheduled_affirmations(lead_minutes=10))
+            elif diff <= 10:
+                triggered_today = True
+                await bot.change_presence(
+                    activity=nextcord.CustomActivity(name=f"✨ Affirmations in {diff} min in Voice")
+                )
+                bot.loop.create_task(run_scheduled_affirmations(lead_minutes=diff))
+            elif diff >= 60:
+                hrs = round(diff / 60)
+                await bot.change_presence(
+                    activity=nextcord.CustomActivity(name=f"✨ Next affirmations in ~{hrs}h")
+                )
+            else:
+                await bot.change_presence(
+                    activity=nextcord.CustomActivity(name=f"✨ Next affirmations in {diff} min")
+                )
+
+        await asyncio.sleep(60)
+
 async def random_guided_scheduler():
     await bot.wait_until_ready()
     scheduled_day = None
@@ -847,26 +943,9 @@ async def random_guided_scheduler():
             next_min = daily_minutes[0]
             diff = next_min - now_min
 
-            # Sit in the VC and announce when 10 minutes out
             if diff <= 5:
                 daily_minutes.pop(0)
-                await bot.change_presence(
-                    activity=nextcord.CustomActivity(name=f"🧘 Starting in {diff} min in Voice")
-                )
                 bot.loop.create_task(run_guided_session(random.choice(GUIDED_MEDITATION), lead_minutes=max(1, diff)))
-            elif diff >= 60:
-                hrs = round(diff / 60)
-                await bot.change_presence(
-                    activity=nextcord.CustomActivity(name=f"🌙 Next meditation in ~{hrs}h")
-                )
-            else:
-                await bot.change_presence(
-                    activity=nextcord.CustomActivity(name=f"🪷 Next meditation in {diff} min")
-                )
-        else:
-            await bot.change_presence(
-                activity=nextcord.CustomActivity(name="<:trappedthib:1573510206506406049> Resting until tomorrow's tide")
-            )
 
         await asyncio.sleep(60)
 
@@ -1023,6 +1102,15 @@ async def on_voice_state_update(member: nextcord.Member, before: nextcord.VoiceS
     if waiting_session_end_ts is None:
         return
 
+    # Wait 7 seconds so Discord's join chime / settling finishes first
+    await asyncio.sleep(7)
+
+    # Re-check after the pause: still in the waiting window, still in the VC, and bot isn't already speaking
+    if waiting_session_end_ts is None:
+        return
+    if not member.voice or not member.voice.channel or member.voice.channel.id != VOICE_CHANNEL_ID:
+        return
+
     vc = member.guild.voice_client
     if not vc or not vc.is_connected() or vc.is_playing():
         return
@@ -1036,7 +1124,8 @@ async def on_voice_state_update(member: nextcord.Member, before: nextcord.VoiceS
 @bot.event
 async def on_ready():
     print(f"{bot.user.name} is conscious!")
-    bot.loop.create_task(random_guided_scheduler())
+    bot.loop.create_task(daily_affirmations_scheduler())
+    bot.loop.create_task(spontaneous_mini_scheduler())
     bot.add_view(DrawTicketView())
 
 
