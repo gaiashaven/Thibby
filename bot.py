@@ -160,7 +160,7 @@ async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 
     return None
 
 
-async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int, channel=channel) -> str:
+async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int, channel=None) -> str:
     timing_text = "begins now" if minutes_until <= 0 else f"begins in {minutes_until} minutes"
     fallback = f"The astral tide shifts... a **{duration}** frequency of *{theme}* {timing_text} in <#{VOICE_CHANNEL_ID}>. 🌌"
     prompt = (
@@ -170,7 +170,7 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int,
         f"TIMING: In {timing_text}. The session is (describe '{theme}'). "
         f"No hashtags, no brackets, meta commentary, en dashes, or em dashes. Use commas or periods instead. "
     )
-    return await greenpt_chat(prompt, max_tokens=400, temperature=0.85) or fallback
+    return await greenpt_chat(prompt, max_tokens=400, temperature=0.85, channel=channel) or fallback
 
 async def generate_already_playing_line(channel_name: str, channel=None) -> str:
     fallback = (
