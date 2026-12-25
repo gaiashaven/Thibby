@@ -914,7 +914,7 @@ async def daily_affirmations_scheduler():
 
         await asyncio.sleep(60)
 
-async def random_guided_scheduler():
+async def random_minimeditation():
     await bot.wait_until_ready()
     scheduled_day = None
     daily_minutes = []
@@ -1125,7 +1125,7 @@ async def on_voice_state_update(member: nextcord.Member, before: nextcord.VoiceS
 async def on_ready():
     print(f"{bot.user.name} is conscious!")
     bot.loop.create_task(daily_affirmations_scheduler())
-    bot.loop.create_task(spontaneous_mini_scheduler())
+    bot.loop.create_task(random_minimeditation())
     bot.add_view(DrawTicketView())
 
 
