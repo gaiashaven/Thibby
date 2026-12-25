@@ -678,6 +678,7 @@ class GuidedMeditationSelect(nextcord.ui.Select):
             min_values=1,
             max_values=1,
             options=options,
+            custom_id="thibby:meditate_select",
         )
 
     async def callback(self, interaction: nextcord.Interaction):
@@ -938,7 +939,7 @@ class DrawTicketView(nextcord.ui.View):
     @nextcord.ui.button(
         label="Summon",
         style=nextcord.ButtonStyle.blurple,
-        emoji="<a:zspell:1581163682770059324>",
+        emoji=nextcord.PartialEmoji.from_str("<a:zspell:1581163682770059324>"),
         custom_id="thibby:draw_ticket",  # required for persistence across restarts
     )
     async def draw_ticket_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
