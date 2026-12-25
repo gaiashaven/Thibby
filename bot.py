@@ -792,8 +792,7 @@ class DrawTicketView(nextcord.ui.View):
             target = guild.get_member(record["target_id"])
             target_text = target.mention if target else f"<@{record['target_id']}>"
             await interaction.response.send_message(
-                f"<a:zorb:1584902191037288489> You already drew your ticket for today, seeker. Your draw is {target_text}. "
-                f"Send them love, prayers, or good intentions in the channel!",
+                f"<a:zorb:1584902191037288489> You summoned {target_text} for today, seeker. "
                 ephemeral=True,
             )
             return
@@ -815,7 +814,6 @@ class DrawTicketView(nextcord.ui.View):
 
         await interaction.response.send_message(
             f"<a:zprp:1581458561945436211> Your ticket for today is **{lucky.mention}**.\n"
-            f"Send them a message with love, prayers, or good intentions right here in this channel, Defender. 🪷",
             ephemeral=True,
         )
 
@@ -827,8 +825,8 @@ async def repost_ticket_panel(channel):
     embed = nextcord.Embed(
         description=(
             "## Summon Your Ticket <a:zspell:1581163682770059324>\n"
-            "Press the button below to love a friend in Gaia's Haven.\n\n"
-            "Send them love, prayers, or good intentions today. 🪷"
+            "Press the button below to love a friend in the Haven.\n\n"
+            "Send them love, prayers, or good intentions today. 💗"
         ),
         color=0x5e11f7,
     )
