@@ -657,7 +657,7 @@ class GuidedMeditationSelect(nextcord.ui.Select):
         options.append(
             nextcord.SelectOption(
                 label="Affirmations (Worth, Beauty, Strength)",
-                description="(10 Minute) Spoken TTS Session",
+                description="(10 Minute) Spoken Session",
                 emoji="✨",
                 value="affirm",
             )
@@ -878,30 +878,30 @@ async def daily_affirmations_scheduler():
 
         if triggered_today or affirmation_min is None:
             await bot.change_presence(
-                activity=nextcord.CustomActivity(name="🪷 Next affirmations tomorrow")
+                activity=nextcord.CustomActivity(name="🌙 Next Affirmations tomorrow..")
             )
         else:
             diff = affirmation_min - now_min
             if diff <= 0:
                 triggered_today = True
                 await bot.change_presence(
-                    activity=nextcord.CustomActivity(name="✨ Affirmations in progress")
+                    activity=nextcord.CustomActivity(name="🔮 Affirmations in progress..")
                 )
                 bot.loop.create_task(run_scheduled_affirmations(lead_minutes=10))
             elif diff <= 10:
                 triggered_today = True
                 await bot.change_presence(
-                    activity=nextcord.CustomActivity(name=f"✨ Affirmations in {diff} min in Voice")
+                    activity=nextcord.CustomActivity(name=f"✨ Affirmations in {diff} min in Voice..")
                 )
                 bot.loop.create_task(run_scheduled_affirmations(lead_minutes=diff))
             elif diff >= 60:
                 hrs = round(diff / 60)
                 await bot.change_presence(
-                    activity=nextcord.CustomActivity(name=f"✨ Next affirmations in ~{hrs}h")
+                    activity=nextcord.CustomActivity(name=f"✨ Next Affirmations in ~{hrs}h..")
                 )
             else:
                 await bot.change_presence(
-                    activity=nextcord.CustomActivity(name=f"✨ Next affirmations in {diff} min")
+                    activity=nextcord.CustomActivity(name=f"✨ Next Affirmations in {diff} min..")
                 )
 
         await asyncio.sleep(60)
