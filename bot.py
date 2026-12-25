@@ -825,8 +825,7 @@ async def repost_ticket_panel(channel):
     embed = nextcord.Embed(
         description=(
             "## Summon Your Ticket <a:zspell:1581163682770059324>\n"
-            "Press the button below to love a friend in the Haven.\n\n"
-            "Send them love, prayers, or good intentions today. 💗"
+            "Press the button below to hold a friend in the Haven. Send them love, prayers, or good intentions today. <3"
         ),
         color=0x5e11f7,
     )
