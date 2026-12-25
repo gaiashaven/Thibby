@@ -16,7 +16,7 @@ TOKEN = os.environ.get("DISCORD_TOKEN")
 
 TAMMY_ID = 1557954041605132390  
 THIBBY_ID = 1560168560867938314
-TEXT_CHANNEL_ID = 1562785873429274624
+TEXT_CHANNEL_ID = 1562785873261764635
 TICKET_CHANNEL_ID = 1585806712667902073 
 VOICE_CHANNEL_ID = 1562785873429274624
 ROLE_TO_PING_ID = 1563428437513740418
@@ -67,21 +67,27 @@ FFMPEG_OPTIONS = {
 THIBBY_VOICE = "en-US-AnaNeural"
 AFFIRM_BG_URL = "https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION%204.mp3"
 
-async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_VOICE, bg_url: str | None = None, bg_volume: float = 0.15, pause_after: int = 7, bg_offset: float = 0.0) -> float:
+async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_VOICE, bg_url: str | None = None, bg_volume: float = 0.15, pause_after: int = 7, bg_offset: float = 0.0, bg_duration_sec: float = 600.0) -> float:
     if not vc or not vc.is_connected() or vc.is_playing():
         return bg_offset
 
     tts_path = "/tmp/thibby_voice.mp3"
     mix_path = "/tmp/thibby_mix.mp3"
-    communicate = edge_tts.Communicate(text, voice, rate="-12%", pitch="-2Hz")
-    await communicate.save(tts_path)
+    try:
+        communicate = edge_tts.Communicate(text, voice, rate="-12%", pitch="-2Hz")
+        await communicate.save(tts_path)
+    except Exception as e:
+        print(f"edge-tts failed: {e}")
+        return bg_offset
 
-    clip_duration = 0.0
+    safe_offset = bg_offset % bg_duration_sec if bg_duration_sec > 0 else bg_offset
+    play_path = tts_path
+
     if bg_url:
         proc = await asyncio.create_subprocess_exec(
             "ffmpeg", "-y",
             "-i", tts_path,
-            "-ss", f"{bg_offset:.2f}",
+            "-ss", f"{safe_offset:.2f}",
             "-stream_loop", "-1",
             "-i", bg_url,
             "-filter_complex",
@@ -95,9 +101,8 @@ async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_V
             stderr=asyncio.subprocess.DEVNULL,
         )
         await proc.wait()
-        play_path = mix_path if proc.returncode == 0 else tts_path
-    else:
-        play_path = tts_path
+        if proc.returncode == 0 and os.path.exists(mix_path) and os.path.getsize(mix_path) > 0:
+            play_path = mix_path
 
     start_ts = time.time()
     vc.play(nextcord.FFmpegPCMAudio(play_path))
@@ -105,7 +110,7 @@ async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_V
         await asyncio.sleep(0.5)
     clip_duration = time.time() - start_ts
 
-    return bg_offset + clip_duration
+    return safe_offset + clip_duration
 
 intents = nextcord.Intents.default()
 intents.message_content = True
@@ -155,13 +160,13 @@ async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 
     return None
 
 
-async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int, channel=None) -> str:
+async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int, channel=channel) -> str:
     timing_text = "begins now" if minutes_until <= 0 else f"begins in {minutes_until} minutes"
     fallback = f"The astral tide shifts... a **{duration}** frequency of *{theme}* {timing_text} in <#{VOICE_CHANNEL_ID}>. 🌌"
     prompt = (
         f"You are Thibby the Cosmic Avatar Turtle (Avaturtle) on Gaia's Haven. "
         f"Refer to members poetically as '<@&{ROLE_TO_PING_ID}>' or 'my <@&{ROLE_TO_PING_ID}>'. "
-        f"Write a short 2 sentence parable, haiku, or poem inviting seekers to a meditation, acklowedging that things may be hard, but together we can ease their mind. "
+        f"Write a short 1 sentence parable, haiku, or poem inviting seekers to a meditation, acklowedging that things may be hard, but together we can ease their mind. "
         f"TIMING: In {timing_text}. The session is (describe '{theme}'). "
         f"No hashtags, no brackets, meta commentary, en dashes, or em dashes. Use commas or periods instead. "
     )
@@ -316,7 +321,7 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
             "Welcome, Defender. I'm Thibby! Take a slow, deep breath in, and relax as we begin ten minutes of affirmations.",
             bg_url=AFFIRM_BG_URL,
             bg_volume=0.25,
-            pause_after=8,
+            pause_after=7,
             bg_offset=bg_offset,
         )
         await set_voice_status(vc.channel.id, "Affirmations live • 10m")
@@ -350,7 +355,7 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
                     sentence,
                     bg_url=AFFIRM_BG_URL,
                     bg_volume=0.25,
-                    pause_after=8,
+                    pause_after=7,
                     bg_offset=bg_offset,
                 )
 
@@ -622,10 +627,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                         except Exception as e:
                             print(f"Sleep session reconnect failed: {e}")
                             return
-
-                    # Reset last_posted_index so the next loop iteration calls view.repost() and restores the sleep control embed with its buttons
-                    last_posted_index = None
-                        
+                    
                     text_ch = bot.get_channel(TEXT_CHANNEL_ID)
                     if text_ch:
                         end_msg = await text_ch.send(
@@ -875,11 +877,13 @@ async def run_guided_session(track: dict, lead_minutes: int):
     
     cryptic_text = await generate_cryptic_invite(track["duration"], track["theme"], lead_minutes, channel=text_channel)
     clean_duration = track["duration"].strip("()")
+    start_ts = int(time.time() + lead_minutes * 60)
     invite_embed = nextcord.Embed(
         description=(
-            f"# {clean_duration} Mini-Meditation. {title_emoji}\n"
-            f"{cryptic_text}\n\n"
-            f"*Choose {chosen_emoji} if you joined me in <#{VOICE_CHANNEL_ID}>...*"
+            f"# {clean_duration} Mini-Meditation {title_emoji}\n"
+            f"**Mode:** {track['theme']} • Starts <t:{start_ts}:R> in <#{VOICE_CHANNEL_ID}>\n\n"
+            f"*{cryptic_text}*\n\n"
+            f"*Choose {chosen_emoji} if you shall join me...*"
         ),
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
@@ -941,7 +945,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
         if vc.is_connected():
             await vc.disconnect()
         end_msg = await text_channel.send(
-            f"Our session id complete. The Avaturtle will return...🌑"
+            f"Our session is complete. The Avaturtle will return...🌑"
         )
         await delete_msg_safe(end_msg, delay=300)
 
@@ -1098,7 +1102,7 @@ async def on_message(message):
 
     lower = message.content.lower()
     mentioned = bot.user in message.mentions
-    if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "spiritual", "avatar", "sleep")):
+    if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "dream", "intuition", "sleep", "meditate", "spiritual", "chakra", "avatar")):
         try:
             await message.add_reaction(random.choice(["<a:zprp:1581458561945436211>", "🌌", "🪷", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:trappedthib:1573510206506406049>", "<:bbythib:1567141373524844564>"]))
         except Exception as e:
