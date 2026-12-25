@@ -374,8 +374,8 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
 
 VC_STATUS_LABELS = {
     "affirmations_lead": "Affirmations start in ~10m",
-    "affirmations_live": "Affirmations live • 10m",
-    "sleep": "Night Session • Drifting off",
+    "affirmations_live": "Affirmations Live",
+    "sleep": "Spiriting away in the astral..",
     "mini_meditation": "Mini Meditation",
     "ambient": "Ambience",
 }
