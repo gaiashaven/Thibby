@@ -367,6 +367,14 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
         if vc and vc.channel:
             await set_voice_status(vc.channel.id, "")
 
+VC_STATUS_LABELS = {
+    "affirmations_lead": "Affirmations start in ~10m",
+    "affirmations_live": "Affirmations live • 10m",
+    "sleep": "Night Session • Drifting off",
+    "mini_meditation": "Mini Meditation",
+    "ambient": "Ambience",
+}
+
 async def set_voice_status(channel_id: int, status: str | None) -> None:
     text = (status or "").strip()[:500]
     if _last_vc_status.get(channel_id) == text:
@@ -377,6 +385,16 @@ async def set_voice_status(channel_id: int, status: str | None) -> None:
         _last_vc_status[channel_id] = text
     except Exception as e:
         print(f"Voice status update skipped for {channel_id}: {e}")
+
+async def run_labeled_vc_session(vc: nextcord.VoiceClient, label: str, coro):
+    channel_id = vc.channel.id if vc and vc.channel else None
+    if channel_id:
+        await set_voice_status(channel_id, label)
+    try:
+        return await coro
+    finally:
+        if channel_id:
+            await set_voice_status(channel_id, "")
 
 
 THIBBY_EMOJIS = ["<a:zvibe:1581480038849581178>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zprp:1581458561945436211>"]
@@ -514,7 +532,7 @@ class MeditationControlView(nextcord.ui.View):
             await interaction.response.send_message("🧿 I am not in a voice channel, seeker.", ephemeral=True, delete_after=5)
 
 
-async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mode: str, loops: int, start_text: str, end_text: str, end_delay: float):
+async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mode: str, loops: int, start_text: str, end_text: str, end_delay: float, status_label: str | None = None):
     await delete_msg_safe(ctx.message)
     voice_channel = await resolve_voice_channel(ctx, channel_name)
     if not voice_channel:
@@ -543,7 +561,9 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         await delete_msg_safe(start_msg)
         return
 
-    active_sessions.add(voice_channel.guild.id)
+    I active_sessions.add(voice_channel.guild.id)
+    if status_label:
+        await set_voice_status(voice_channel.id, status_label)
     session_quote = await generate_session_parable(mode, channel=ctx.channel)
     state = {"mode": mode, "playlist": playlist, "index": 0, "loop_track": False, "volume": 1.0, "action": None, "last_seek": 0.0, "quote": session_quote, "interrupt_track": None, "header_emoji": random.choice(THIBBY_EMOJIS),}
     active_playlist_states[voice_channel.guild.id] = state
@@ -636,6 +656,8 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         await ctx.send(f"🧿 I could not load my tracks, seeker: {e}", delete_after=30)
     
     finally:
+        if status_label:
+            await set_voice_status(voice_channel.id, "")
         guild_id = voice_channel.guild.id
         was_stopped = guild_id in stopped_early
         stopped_early.discard(guild_id)
@@ -651,12 +673,19 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
             await delete_msg_safe(end_msg, delay=end_delay)
 
 
+async def _spark_runner(track, lead_minutes: int):
+    await set_voice_status(VOICE_CHANNEL_ID, f"Spark starts in ~{lead_minutes}m")
+    try:
+        await run_guided_session(track, lead_minutes)
+    finally:
+        await set_voice_status(VOICE_CHANNEL_ID, "")
+
 @bot.command()
 async def spark(ctx, lead_minutes: int = 5):
     await delete_msg_safe(ctx.message)
     lead_minutes = max(0, min(60, lead_minutes))
     track = random.choice(GUIDED_MEDITATION)
-    bot.loop.create_task(run_guided_session(track, lead_minutes))
+    bot.loop.create_task(_spark_runner(track, lead_minutes))
 
 
 @bot.command()
@@ -676,6 +705,8 @@ async def moon(ctx, *, channel_name: str = None):
         await ctx.send(f"🧿 I could not connect to the voice channel: {e}", delete_after=5)
         await delete_msg_safe(start_msg)
         return
+        
+    await set_voice_status(voice_channel.id, "Lunar meditation • Flowing")
 
     quote = await generate_session_parable("Lunar Guided Meditation", channel=voice_channel)
     ui_embed = build_guided_embed(track, voice_channel.name, mode_label="Lunar Guided Meditation", quote=quote)
@@ -684,6 +715,7 @@ async def moon(ctx, *, channel_name: str = None):
     try:
         await play_track_with_guard(vc, track["url"])
     finally:
+        await set_voice_status(voice_channel.id, "")
         if vc.is_connected():
             await vc.disconnect()
         await delete_msg_safe(start_msg)
@@ -702,6 +734,7 @@ async def ase(ctx, *, channel_name: str = None):
         start_text=f"Asé. Join me in <#{VOICE_CHANNEL_ID}> for our ambient session.",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
+        status_label=VC_STATUS_LABELS["ambient"],
     )
 
 
@@ -716,6 +749,7 @@ async def sleep(ctx, *, channel_name: str = None):
         start_text=f"Aśe, my seeker. Join me as I submerge your mind into a deep sleep session in <#{VOICE_CHANNEL_ID}>...",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
+        status_label=VC_STATUS_LABELS["sleep"],
     )
 
 
@@ -724,11 +758,15 @@ async def stop(ctx):
     await delete_msg_safe(ctx.message)
     async with ctx.channel.typing():
         await asyncio.sleep(1)
-        if ctx.voice_client:
+        vc = ctx.voice_client
+        if vc:
+            channel_id = vc.channel.id if vc.channel else None
             if ctx.guild:
                 stopped_early.add(ctx.guild.id)
-            await ctx.voice_client.disconnect()
-            msg = await ctx.send("🪬 Asé. Our journey ended early. The Avaturtle will return.")
+            await vc.disconnect()
+            if channel_id:
+                await set_voice_status(channel_id, "")
+            msg = await ctx.send("🪬 Our journey ended early. The Avaturtle will return.")
         else:
             msg = await ctx.send("🧿 I could not find a voice channel, seeker.")
     await delete_msg_safe(msg, delay=20)
