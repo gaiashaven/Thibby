@@ -14,6 +14,7 @@ TOKEN = os.environ.get("DISCORD_TOKEN")
 TAMMY_ID = 1557954041605132390  
 THIBBY_ID = 1560168560867938314
 TEXT_CHANNEL_ID = 1568925058926248066
+TICKET_CHANNEL_ID = 1585806712667902073 
 VOICE_CHANNEL_ID = 1562785873429274624
 ROLE_TO_PING_ID = 1563428437513740418
 GREENPT_API_KEY = os.getenv("GREENPT_API_KEY")
@@ -73,6 +74,7 @@ active_playlist_states: dict[int, dict] = {}
 active_session_tokens: dict[int, int] = {}
 session_counter = 0
 sibling_chat_tracker: dict[int, dict] = {}
+daily_ticket_draws: dict[tuple[int, int], dict] = {}
 
 async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 0.85, channel=None) -> str | None:
     if not GREENPT_API_KEY:
@@ -760,9 +762,78 @@ async def on_message(message):
         if reply:
             await message.channel.send(reply)
 
+class DrawTicketView(nextcord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @nextcord.ui.button(
+        label="Draw Your Ticket",
+        style=nextcord.ButtonStyle.blurple,
+        emoji="<a:zspell:1581163682770059324>",
+        custom_id="thibby:draw_ticket",  # required for persistence across restarts
+    )
+    async def draw_ticket_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
+        guild = interaction.guild
+        if not guild:
+            return
+
+        today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        key = (guild.id, interaction.user.id)
+        record = daily_ticket_draws.get(key)
+
+        # Already drew today -> remind them privately who they drew
+        if record and record.get("day") == today_str:
+            target = guild.get_member(record["target_id"])
+            target_text = target.mention if target else f"<@{record['target_id']}>"
+            await interaction.response.send_message(
+                f"<a:zorb:1584902191037288489> You already drew your ticket for today, seeker. Your draw is {target_text}. "
+                f"Send them love, prayers, or good intentions in the channel!",
+                ephemeral=True,
+            )
+            return
+
+        # Exclude bots and the person clicking
+        candidates = [
+            m for m in guild.members
+            if not m.bot and m.id != interaction.user.id
+        ]
+        if not candidates:
+            await interaction.response.send_message(
+                "🧿 The pond is still, seeker. I could not find another member to draw right now.",
+                ephemeral=True,
+            )
+            return
+
+        lucky = random.choice(candidates)
+        daily_ticket_draws[key] = {"day": today_str, "target_id": lucky.id}
+
+        await interaction.response.send_message(
+            f"<a:zprp:1581458561945436211> Your ticket for today is **{lucky.mention}**.\n"
+            f"Send them a message with love, prayers, or good intentions right here in the channel! 🪷",
+            ephemeral=True,
+        )
+
+@bot.command()
+@commands.has_permissions(manage_channels=True)
+async def ticketpanel(ctx):
+    await delete_msg_safe(ctx.message)
+    ch = bot.get_channel(TICKET_CHANNEL_ID) or ctx.channel
+    embed = nextcord.Embed(
+        description=(
+            "## Draw Your Ticket <a:zspell:1581163682770059324>\n"
+            "Press the button below to draw a random member of Gaia's Haven.\n\n"
+            "Send them love, prayers, or good intentions today. 🪷"
+        ),
+        color=0x5e11f7,
+    )
+    embed.set_footer(text="Gaia's Haven 🪷 • Cosmic Ticket Draw")
+    await ch.send(embed=embed, view=DrawTicketView())
+
 @bot.event
 async def on_ready():
     print(f"{bot.user.name} is conscious!")
+    bot.loop.create_task(random_guided_scheduler())
+    bot.add_view(DrawTicketView())
     bot.loop.create_task(random_guided_scheduler())
 
 
