@@ -7,6 +7,7 @@ import random
 from contextlib import nullcontext
 import aiohttp
 import time 
+import edge_tts
 
 # --- MOBILE SECURE CONFIGURATION ---
 TOKEN = os.environ.get("DISCORD_TOKEN")
@@ -60,6 +61,19 @@ FFMPEG_OPTIONS = {
     "before_options": "-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 -nostdin",
     "options": "-vn -ar 48000 -ac 2",
 }
+
+THIBBY_VOICE = "en-US-AnaNeural"
+
+async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_VOICE):
+    if not vc or not vc.is_connected() or vc.is_playing():
+        return
+    out_path = "/tmp/thibby_voice.mp3"
+    # Negative rate slows delivery; negative pitch lowers register
+    communicate = edge_tts.Communicate(text, voice, rate="-12%", pitch="-5Hz")
+    await communicate.save(out_path)
+    vc.play(nextcord.FFmpegPCMAudio(out_path))
+    while vc.is_playing():
+        await asyncio.sleep(0.5)
 
 intents = nextcord.Intents.default()
 intents.message_content = True
@@ -245,6 +259,40 @@ async def play_track_with_guard(vc: nextcord.VoiceClient, url: str, volume: floa
         except OSError as e:
             print(f"Voice socket error during playback: {e}")
             return
+
+AFFIRMATION_PILLARS = [
+    ("worthiness", "I'm so proud of you. You are worthy of deep peace, rest, and unconditional love simply because you exist."),
+    ("beauty", "You are phenomenally beautiful. You are radiant. Your skin is glowing. You are gorgeous. Your beauty lives in your kindness, your presence, and the light you carry."),
+    ("physical strength", "Your body is so resilient and capable. You are constantly healing. Honor the strength and quiet power that carries you through each day."),
+    ("spirituality", "Your spirit is connected to everything. You are a being of love. You are grounded, protected, and deeply connected to the earth and the cosmos."),
+]
+
+async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
+    end_time = time.time() + (minutes * 60)
+    await speak_in_vc(
+        vc,
+        "Welcome, Defender. Take a slow, deep breath in, and let your shoulders drop as we begin ten minutes of affirmations."
+    )
+    await asyncio.sleep(6)
+
+    pillar_index = 0
+    while time.time() < end_time and vc.is_connected():
+        pillar, fallback = AFFIRMATION_PILLARS[pillar_index % len(AFFIRMATION_PILLARS)]
+        pillar_index += 1
+
+        prompt = (
+            f"You are Thibby the Cosmic Avatar Turtle guiding a calm 10-minute voice affirmation session. "
+            f"Write ONE soothing, heartfelt spoken affirmation (1 to 2 short sentences) focused on {pillar}. "
+            f"Speak directly to the listener using 'you' and 'your'. "
+            f"No emojis, no hashtags, no brackets, no quotation marks, no meta commentary."
+        )
+        line = await greenpt_chat(prompt, max_tokens=100, temperature=0.9) or fallback
+        await speak_in_vc(vc, line)
+        await asyncio.sleep(15)  # quiet breathing pause between affirmations
+
+    if vc.is_connected():
+        await speak_in_vc(vc, "Carry these truths gently with you. Asé.")
+
 
 THIBBY_EMOJIS = ["<a:zvibe:1581480038849581178>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zprp:1581458561945436211>"]
 
@@ -601,6 +649,85 @@ async def stop(ctx):
     await delete_msg_safe(msg, delay=20)
 
 
+class GuidedMeditationSelect(nextcord.ui.Select):
+    def __init__(self):
+        options = []
+        # Include the 10-minute spoken affirmations option at the top
+        options.append(
+            nextcord.SelectOption(
+                label="Affirmations (Worth, Beauty, Strength)",
+                description="(10 Minute) Spoken TTS Session",
+                emoji="✨",
+                value="affirm",
+            )
+        )
+        # Dynamically add every track from GUIDED_MEDITATION (up to 24 more = 25 total)
+        for idx, track in enumerate(GUIDED_MEDITATION[:24]):
+            label = track["theme"][:100]
+            desc = track["duration"][:100]
+            options.append(
+                nextcord.SelectOption(
+                    label=label,
+                    description=desc,
+                    emoji="🪷",
+                    value=str(idx),
+                )
+            )
+        super().__init__(
+            placeholder="Choose a guided meditation...",
+            min_values=1,
+            max_values=1,
+            options=options,
+        )
+
+    async def callback(self, interaction: nextcord.Interaction):
+        choice = self.values[0]
+        await interaction.response.defer(ephemeral=True)
+
+        voice_channel = bot.get_channel(VOICE_CHANNEL_ID)
+        if not voice_channel:
+            await interaction.followup.send("🧿 I could not find the voice channel.", ephemeral=True)
+            return
+
+        if choice == "affirm":
+            await interaction.followup.send("✨ Starting your **10 Minute Affirmations** in Voice...", ephemeral=True)
+            vc = await connect_clean(voice_channel)
+            try:
+                await run_affirmations_session(vc, minutes=10)
+            finally:
+                if vc.is_connected():
+                    await vc.disconnect()
+            return
+
+        track = GUIDED_MEDITATION[int(choice)]
+        await interaction.followup.send(
+            f"🪷 Starting **{track['theme']}** `{track['duration']}` in <#{VOICE_CHANNEL_ID}>...",
+            ephemeral=True,
+        )
+        vc = await connect_clean(voice_channel)
+        quote = await generate_session_parable("Lunar Guided Meditation", channel=voice_channel)
+        ui_embed = build_guided_embed(track, voice_channel.name, mode_label="Guided Meditation", quote=quote)
+        ui_msg = await voice_channel.send(embed=ui_embed)
+        try:
+            await play_track_with_guard(vc, track["url"])
+        finally:
+            if vc.is_connected():
+                await vc.disconnect()
+            await delete_msg_safe(ui_msg)
+
+
+class MeditationMenuView(nextcord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=120)
+        self.add_item(GuidedMeditationSelect())
+
+
+@bot.command()
+async def meditate(ctx):
+    await delete_msg_safe(ctx.message)
+    await ctx.send("Choose your meditation, Defender:", view=MeditationMenuView())
+
+
 async def run_guided_session(track: dict, lead_minutes: int):
     text_channel = bot.get_channel(TEXT_CHANNEL_ID)
     voice_channel = bot.get_channel(VOICE_CHANNEL_ID)
@@ -682,14 +809,14 @@ async def run_guided_session(track: dict, lead_minutes: int):
 async def random_guided_scheduler():
     await bot.wait_until_ready()
     scheduled_day = None
-    daily_times = []
+    daily_minutes = []
 
     while not bot.is_closed():
         now_utc = datetime.now(timezone.utc)
         today_str = now_utc.strftime("%Y-%m-%d")
         if scheduled_day != today_str:
             scheduled_day = today_str
-            count = random.randint(1, 3)
+            count = random.randint(1, 2)
             chosen = []
             while len(chosen) < count:
                 cand = random.randint(0, 23 * 60 + 59)
@@ -698,13 +825,37 @@ async def random_guided_scheduler():
             daily_times = sorted(f"{m // 60:02d}:{m % 60:02d}" for m in chosen)
             print(f"Today's random Thibby guided sessions (UTC): {daily_times}")
 
-        hhmm = now_utc.strftime("%H:%M")
-        if hhmm in daily_times:
-            daily_times.remove(hhmm)
-            bot.loop.create_task(run_guided_session(random.choice(GUIDED_MEDITATION), random.randint(1, 2)))
+        now_min = now_utc.hour * 60 + now_utc.minute
 
-        await asyncio.sleep(30)
+        # Remove any times that already passed
+        daily_minutes = [m for m in daily_minutes if m >= now_min]
 
+        if daily_minutes:
+            next_min = daily_minutes[0]
+            diff = next_min - now_min
+
+            # Sit in the VC and announce when 10 minutes out
+            if diff <= 5:
+                daily_minutes.pop(0)
+                await bot.change_presence(
+                    activity=nextcord.CustomActivity(name=f"🧘 Starting in {diff} min in Voice")
+                )
+                bot.loop.create_task(run_guided_session(random.choice(GUIDED_MEDITATION), lead_minutes=max(1, diff)))
+            elif diff >= 60:
+                hrs = round(diff / 60)
+                await bot.change_presence(
+                    activity=nextcord.CustomActivity(name=f"🌙 Next meditation in ~{hrs}h")
+                )
+            else:
+                await bot.change_presence(
+                    activity=nextcord.CustomActivity(name=f"🪷 Next meditation in {diff} min")
+                )
+        else:
+            await bot.change_presence(
+                activity=nextcord.CustomActivity(name="<:trappedthib:1573510206506406049> Resting until tomorrow's tide")
+            )
+
+        await asyncio.sleep(60)
 
 @bot.event
 async def on_message(message):
