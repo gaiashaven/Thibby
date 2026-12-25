@@ -310,7 +310,7 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
         await asyncio.sleep(7)  
 
     if vc.is_connected():
-        await speak_in_vc(vc, "I hope I eased your mind, Defender. Thibby will return."
+        await speak_in_vc(vc, "I hope I eased your mind, Defender. Thibby will return.",
         bg_url=AFFIRM_BG_URL,
         bg_volume=0.15,
         )
