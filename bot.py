@@ -63,15 +63,31 @@ FFMPEG_OPTIONS = {
 }
 
 THIBBY_VOICE = "en-US-AnaNeural"
+AFFIRM_BG_URL = "https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION%204.mp3"
 
-async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_VOICE):
+async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_VOICE, big_url: str | None = None, big_volume: float = 0.15):
     if not vc or not vc.is_connected() or vc.is_playing():
         return
+
     out_path = "/tmp/thibby_voice.mp3"
-    # Negative rate slows delivery; negative pitch lowers register
-    communicate = edge_tts.Communicate(text, voice, rate="-13%", pitch="-5Hz")
+    communicate = edge_tts.Communicate(text, voice, rate="-12%", pitch="-2Hz")
     await communicate.save(out_path)
-    vc.play(nextcord.FFmpegPCMAudio(out_path))
+
+    if bg_url:
+        # Mix Thibby's TTS (input 0) with your background track (input 1)
+        source = nextcord.FFmpegPCMAudio(
+            out_path,
+            options=(
+                f'-i "{bg_url}" '
+                f'-filter_complex "[1:a]volume={bg_volume}[bg];'
+                f'[0:a][bg]amix=inputs=2:duration=first:normalize=0[a]" '
+                f'-map "[a]" -vn -ar 48000 -ac 2'
+            ),
+        )
+    else:
+        source = nextcord.FFmpegPCMAudio(out_path)
+
+    vc.play(source)
     while vc.is_playing():
         await asyncio.sleep(0.5)
 
@@ -273,6 +289,8 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
     await speak_in_vc(
         vc,
         "Welcome, Defender. I'm Thibby! Take a slow, deep breath in, and relax as we begin ten minutes of affirmations."
+        bg_url=AFFIRM_BG_URL,
+        bg_volume=0.15,
     )
     await asyncio.sleep(6)
 
@@ -284,7 +302,7 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
         prompt = (
             f"You are Thibby the Cosmic Avatar Turtle guiding a calm 10-minute voice affirmation session. "
             f"Write 5 soothing, heartfelt spoken affirmations (5 short sentences) focused on {pillar}. "
-            f"Speak directly to the listener using 'you' and 'your'. "
+            f"Speak directly to the listener using 'you' and 'your'. Refer to members sweetly. "
             f"No emojis, no hashtags, no brackets, no quotation marks, no meta commentary."
         )
         line = await greenpt_chat(prompt, max_tokens=200, temperature=0.9) or fallback
@@ -292,7 +310,11 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
         await asyncio.sleep(7)  
 
     if vc.is_connected():
-        await speak_in_vc(vc, "I hope I eased your burden, Defender. Thibby will return.")
+        await speak_in_vc(vc, "I hope I eased your mind, Defender. Thibby will return."
+        bg_url=AFFIRM_BG_URL,
+        bg_volume=0.15,
+        )
+        
 
 
 THIBBY_EMOJIS = ["<a:zvibe:1581480038849581178>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zprp:1581458561945436211>"]
@@ -692,7 +714,7 @@ class GuidedMeditationSelect(nextcord.ui.Select):
             return
 
         if choice == "affirm":
-            await interaction.followup.send("✨ Starting your **10 Minute Affirmations** in <#{VOICE_CHANNEL_ID}>...", ephemeral=True)
+            await interaction.followup.send("✨ Starting your **10 Minute Affirmations** in voice...", ephemeral=True)
             vc = await connect_clean(voice_channel)
             try:
                 await run_affirmations_session(vc, minutes=10)
