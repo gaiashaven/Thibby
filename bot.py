@@ -64,6 +64,7 @@ FFMPEG_OPTIONS = {
 intents = nextcord.Intents.default()
 intents.message_content = True
 intents.voice_states = True
+intents.members = True
 bot = commands.Bot(command_prefix="!", intents=intents)
 
 
@@ -710,6 +711,8 @@ async def on_message(message):
     global last_ai_reply_time
     await bot.process_commands(message)
     if message.author == bot.user or message.content.startswith("!"):
+        
+    if message.channel.id == TICKET_CHANNEL_ID
         await repost_ticket_panel(message.channel)
         return
    
@@ -739,7 +742,7 @@ async def on_message(message):
     mentioned = bot.user in message.mentions
     if mentioned or any(w in lower for w in ("thibby", "thibodeaux", "meditation", "sleep", "meditate", "spiritual", "avatar", "sleep")):
         try:
-            await message.add_reaction(random.choice(["<a:zprp:1581458561945436211>", "🌌", "🪷", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:trappedthib:1573510206506406049", "<:bbythib:1567141373524844564>"]))
+            await message.add_reaction(random.choice(["<a:zprp:1581458561945436211>", "🌌", "🪷", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:trappedthib:1573510206506406049>", "<:bbythib:1567141373524844564>"]))
         except Exception as e:
             print(f"Failed to add reaction: {e}")
     now_ts = asyncio.get_running_loop().time()
@@ -820,11 +823,17 @@ last_ticket_panel_msg = None
 async def repost_ticket_panel(channel):
     global last_ticket_panel_msg
     old_msg = last_ticket_panel_msg
+    embed = nextcord.Embed(
+        description=(
+            "## Draw Your Ticket <a:zspell:1581163682770059324>\n"
+            "Press the button below to draw a random member of Gaia's Haven.\n\n"
+            "Send them love, prayers, or good intentions today. 🪷"
+        ),
+        color=0x5e11f7,
+    )
+    embed.set_footer(text="Gaia's Haven 🪷 • Cosmic Ticket Draw")
     try:
-        last_ticket_panel_msg = await channel.send(
-            "Send love, prayers, or good intentions to a friend today, or simply hold them in mind with kindness. 🪷❤️",
-            view=DrawTicketView(),
-        )
+        last_ticket_panel_msg = await channel.send(embed=embed, view=DrawTicketView())
         if old_msg:
             await delete_msg_safe(old_msg)
     except Exception as e:
@@ -835,16 +844,6 @@ async def repost_ticket_panel(channel):
 async def ticketpanel(ctx):
     await delete_msg_safe(ctx.message)
     ch = bot.get_channel(TICKET_CHANNEL_ID) or ctx.channel
-    embed = nextcord.Embed(
-        description=(
-            "## Draw Your Ticket <a:zspell:1581163682770059324>\n"
-            "Press the button below to draw a random member of Gaia's Haven.\n\n"
-            "Send them love, prayers, or good intentions today. 🪷"
-        ),
-        color=0x5e11f7,
-    )
-    embed.set_footer(text="Gaia's Haven 🪷 • Cosmic Ticket Draw")
-    await ch.send(embed=embed, view=DrawTicketView())
     await repost_ticket_panel(ch)
 
 @bot.event
@@ -852,7 +851,6 @@ async def on_ready():
     print(f"{bot.user.name} is conscious!")
     bot.loop.create_task(random_guided_scheduler())
     bot.add_view(DrawTicketView())
-    bot.loop.create_task(random_guided_scheduler())
 
 
 bot.run(TOKEN)
