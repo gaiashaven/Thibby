@@ -44,7 +44,7 @@ SLEEP_PLAYLIST=[
 ]
 
 GUIDED_MEDITATION = [
-    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%202.mp3", "duration": "(5 Minute)", "theme": "Heart-Brain Cohesion"},
+    {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%202.mp3", "duration": "(5 Minute)", "theme": "Heart-Brain Coherence"},
     {"url": "https://ia601800.us.archive.org/12/items/meditation-2_202610/MEDITATION%203.mp3", "duration": "(5 Minute)", "theme": "Global Healing Meditation"},
     {"url": "https://ia600700.us.archive.org/13/items/viking-meditation/3%20Minute%20Breathing%20Meditation.mp3", "duration": "(3 Minute)", "theme": "Breathing Meditation"},
     {"url": "https://dn721803.ca.archive.org/0/items/viking-meditation/5%20Minute%20Body%20Scan%20Meditation.mp3", "duration": "(5 Minute)", "theme": "Body Scan Meditation"},
@@ -128,6 +128,7 @@ session_counter = 0
 sibling_chat_tracker: dict[int, dict] = {}
 daily_ticket_draws: dict[tuple[int, int], dict] = {}
 _last_vc_status: dict[int, str] = {}
+AFFIRMATIONS_PER_DAY = 2  
 
 async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 0.85, channel=None) -> str | None:
     if not GREENPT_API_KEY:
@@ -977,8 +978,7 @@ async def run_scheduled_affirmations(lead_minutes: int = 10):
 async def daily_affirmations_scheduler():
     await bot.wait_until_ready()
     scheduled_day = None
-    affirmation_min: int | None = None
-    triggered_today = False
+    daily_minutes: list[int] = []
 
     while not bot.is_closed():
         now_utc = datetime.now(timezone.utc)
@@ -986,38 +986,57 @@ async def daily_affirmations_scheduler():
 
         if scheduled_day != today_str:
             scheduled_day = today_str
-            affirmation_min = random.randint(0, 23 * 60 + 59)
-            triggered_today = False
-            print(f"Today's Affirmations (UTC): {affirmation_min // 60:02d}:{affirmation_min % 60:02d}")
+            chosen = []
+            attempts = 0
+            while len(chosen) < AFFIRMATIONS_PER_DAY and attempts < 200:
+                attempts += 1
+                cand = random.randint(0, 23 * 60 + 59)
+                # Keep sessions at least 2 hours (120 mins) apart
+                if all(abs(cand - m) >= 120 for m in chosen):
+                    chosen.append(cand)
+            daily_minutes = sorted(chosen)
+            daily_times = [f"{m // 60:02d}:{m % 60:02d}" for m in daily_minutes]
+            print(f"Today's Affirmations (UTC): {daily_times}")
 
         now_min = now_utc.hour * 60 + now_utc.minute
 
-        if triggered_today or affirmation_min is None:
+        # Remove any times that already passed
+        daily_minutes = [m for m in daily_minutes if m >= now_min]
+
+        if not daily_minutes:
             await bot.change_presence(
                 activity=nextcord.CustomActivity(name="🌙 I shall return tomorrow..")
             )
         else:
-            diff = affirmation_min - now_min
+            next_min = daily_minutes[0]
+            diff = next_min - now_min
+
             if diff <= 0:
-                triggered_today = True
+                daily_minutes.pop(0)
                 await bot.change_presence(
                     activity=nextcord.CustomActivity(name="🔮 Live..")
                 )
                 bot.loop.create_task(run_scheduled_affirmations(lead_minutes=10))
             elif diff <= 10:
-                triggered_today = True
+                daily_minutes.pop(0)
                 await bot.change_presence(
-                    activity=nextcord.CustomActivity(name=f"✨ Meditation in {diff} min in Voice..")
+                    activity=nextcord.CustomActivity(
+                        name=f"✨ Meditation in {diff} min in Voice.."
+                    )
                 )
                 bot.loop.create_task(run_scheduled_affirmations(lead_minutes=diff))
             elif diff >= 60:
                 hrs = round(diff / 60)
                 await bot.change_presence(
-                    activity=nextcord.CustomActivity(name=f"✨ Next Meditation in ~{hrs}h..")
+                    activity=nextcord.CustomActivity(
+                        name=f"✨ Next Meditation in ~{hrs}h.."
+                    )
                 )
             else:
                 await bot.change_presence(
-                    activity=nextcord.CustomActivity(name=f"✨ Next Meditation in {diff} min..")
+                    activity=nextcord.CustomActivity(
+                        name=f"✨ Next Meditation in {diff} min.."
+                    )
                 )
 
         await asyncio.sleep(60)
