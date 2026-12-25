@@ -9,6 +9,7 @@ import aiohttp
 import time 
 import edge_tts
 import re
+from nextcord.http import Route
 
 # --- MOBILE SECURE CONFIGURATION ---
 TOKEN = os.environ.get("DISCORD_TOKEN")
@@ -121,6 +122,7 @@ active_session_tokens: dict[int, int] = {}
 session_counter = 0
 sibling_chat_tracker: dict[int, dict] = {}
 daily_ticket_draws: dict[tuple[int, int], dict] = {}
+_last_vc_status: dict[int, str] = {}
 
 async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 0.85, channel=None) -> str | None:
     if not GREENPT_API_KEY:
@@ -306,61 +308,76 @@ def _split_into_sentences(text: str) -> list[str]:
 
 async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
     end_time = time.time() + (minutes * 60)
-
     bg_offset = 0.0
-    await speak_in_vc(
-        vc,
-        "Welcome, Defender. I'm Thibby! Take a slow, deep breath in, and relax as we begin ten minutes of affirmations.",
-        bg_url=AFFIRM_BG_URL,
-        bg_volume=0.25,
-        pause_after=8,
-        bg_offset=bg_offset,
-    )
 
-    pillar, fallback = random.choice(AFFIRMATION_PILLARS)
-    last_line = ""
-
-    while time.time() < end_time and vc.is_connected():
-
-        continuity_note = (
-            f"Continue softly from this thought without repeating it: '{last_line}'. "
-            if last_line
-            else ""
-        )
-
-        prompt = (
-            f"You are already mid-session as Thibby the Cosmic Avatar Turtle. "
-            f"{continuity_note}"
-            f"Write 2 to 5 slow, short, poetic, soothing affirmation sentences (You are worthy) focused on {pillar}. "
-            f"Speak directly to the listener using 'you' and 'your'. "
-            f"Keep each sentence calm and standalone so it sounds natural with a long pause after it. "
-            f"No emojis, no hashtags, no brackets, no quotation marks, no meta commentary."
-        )
-
-        script = await greenpt_chat(prompt, max_tokens=300, temperature=0.85) or fallback
-        sentences = _split_into_sentences(script)
-
-        for sentence in sentences:
-            if time.time() >= end_time or not vc.is_connected():
-                break
-            last_line = sentence
-            bg_offset = await speak_in_vc(
-                vc,
-                sentence,
-                bg_url=AFFIRM_BG_URL,
-                bg_volume=0.25,
-                pause_after=8,  # 8 seconds of ambient music between every sentence
-                bg_offset=bg_offset,
-            )
-
-    if vc.is_connected():
-        await speak_in_vc(
+    try:
+        bg_offset = await speak_in_vc(
             vc,
-            "I hope I eased your mind, Defender. Thibby will return.",
+            "Welcome, Defender. I'm Thibby! Take a slow, deep breath in, and relax as we begin ten minutes of affirmations.",
             bg_url=AFFIRM_BG_URL,
             bg_volume=0.25,
-            pause_after=6,
+            pause_after=8,
+            bg_offset=bg_offset,
         )
+        await set_voice_status(vc.channel.id, "Affirmations live • 10m")
+
+        pillar, fallback = random.choice(AFFIRMATION_PILLARS)
+        last_line = ""
+
+        while time.time() < end_time and vc.is_connected():
+            continuity_note = (
+                f"Continue softly from this thought without repeating it: '{last_line}'. "
+                if last_line
+                else ""
+            )
+            prompt = (
+                f"You are already mid-session as Thibby the Cosmic Avatar Turtle. "
+                f"{continuity_note}"
+                f"Write 2 to 5 slow, short, poetic, soothing affirmation sentences focused on {pillar}. "
+                f"Speak directly to the listener using 'you' and 'your'. "
+                f"Keep each sentence calm and standalone so it sounds natural with a long pause after it. "
+                f"No emojis, no hashtags, no brackets, no quotation marks, no meta commentary."
+            )
+            script = await greenpt_chat(prompt, max_tokens=300, temperature=0.85) or fallback
+            sentences = _split_into_sentences(script)
+
+            for sentence in sentences:
+                if time.time() >= end_time or not vc.is_connected():
+                    break
+                last_line = sentence
+                bg_offset = await speak_in_vc(
+                    vc,
+                    sentence,
+                    bg_url=AFFIRM_BG_URL,
+                    bg_volume=0.25,
+                    pause_after=8,
+                    bg_offset=bg_offset,
+                )
+
+        if vc.is_connected():
+            await speak_in_vc(
+                vc,
+                "I hope I eased your mind, Defender. Thibby will return.",
+                bg_url=AFFIRM_BG_URL,
+                bg_volume=0.25,
+                pause_after=6,
+                bg_offset=bg_offset,
+            )
+    finally:
+        if vc and vc.channel:
+            await set_voice_status(vc.channel.id, "")
+
+async def set_voice_status(channel_id: int, status: str | None) -> None:
+    text = (status or "").strip()[:500]
+    if _last_vc_status.get(channel_id) == text:
+        return
+    try:
+        route = Route("PUT", "/channels/{channel_id}/voice-status", channel_id=channel_id)
+        await bot.http.request(route, json={"status": text})
+        _last_vc_status[channel_id] = text
+    except Exception as e:
+        print(f"Voice status update skipped for {channel_id}: {e}")
+
 
 THIBBY_EMOJIS = ["<a:zvibe:1581480038849581178>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zprp:1581458561945436211>"]
 
