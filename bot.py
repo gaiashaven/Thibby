@@ -8,6 +8,7 @@ from contextlib import nullcontext
 import aiohttp
 import time 
 import edge_tts
+import re
 
 # --- MOBILE SECURE CONFIGURATION ---
 TOKEN = os.environ.get("DISCORD_TOKEN")
@@ -78,9 +79,12 @@ async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_V
         proc = await asyncio.create_subprocess_exec(
             "ffmpeg", "-y",
             "-i", tts_path,
+            "-stream_loop", "-1",
             "-i", bg_url,
             "-filter_complex",
-            f"[1:a]volume={bg_volume}[bg];[0:a][bg]amix=inputs=2:duration=first:normalize=0[a]",
+            f"[0:a]apad=pad_dur={pause_after}[tts];"
+            f"[1:a]volume={bg_volume}[bg];"
+            f"[tts][bg]amix=inputs=2:duration=first:normalize=0[a]",
             "-map", "[a]",
             "-vn", "-ar", "48000", "-ac", "2",
             mix_path,
@@ -91,6 +95,10 @@ async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_V
         play_path = mix_path if proc.returncode == 0 else tts_path
     else:
         play_path = tts_path
+
+    vc.play(nextcord.FFmpegPCMAudio(play_path))
+    while vc.is_playing():
+        await asyncio.sleep(0.5)
 
     vc.play(nextcord.FFmpegPCMAudio(play_path))
     while vc.is_playing():
@@ -289,38 +297,67 @@ AFFIRMATION_PILLARS = [
     ("spirituality", "Your spirit is connected to everything. You are a being of love. You are grounded, protected, and deeply connected to the earth and the cosmos."),
 ]
 
+import re
+
+def _split_into_sentences(text: str) -> list[str]:
+    # Splits on . ! ? so Thibby pauses between every single sentence
+    parts = re.split(r'(?<=[.!?])\s+', text.strip())
+    return [p.strip() for p in parts if p.strip()]
+
 async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
     end_time = time.time() + (minutes * 60)
+
     await speak_in_vc(
         vc,
         "Welcome, Defender. I'm Thibby! Take a slow, deep breath in, and relax as we begin ten minutes of affirmations.",
         bg_url=AFFIRM_BG_URL,
-        bg_volume=0.15,
+        bg_volume=0.25,
+        pause_after=8,
     )
-    await asyncio.sleep(6)
 
-    pillar_index = 0
+    pillar, fallback = random.choice(AFFIRMATION_PILLARS)
+    last_line = ""
+
     while time.time() < end_time and vc.is_connected():
-        pillar, fallback = AFFIRMATION_PILLARS[pillar_index % len(AFFIRMATION_PILLARS)]
-        pillar_index += 1
+
+        continuity_note = (
+            f"Continue softly from this thought without repeating it: '{last_line}'. "
+            if last_line
+            else ""
+        )
 
         prompt = (
-            f"You are Thibby the Cosmic Avatar Turtle guiding a calm 10-minute voice affirmation session. "
-            f"Write 5 soothing, heartfelt spoken affirmations (5 short sentences) focused on {pillar}. "
-            f"Speak directly to the listener using 'you' and 'your'. Refer to members sweetly. "
+            f"You are already mid-session as Thibby the Cosmic Avatar Turtle. "
+            f"{continuity_note}"
+            f"Write 2 to 5 slow, short, poetic, soothing affirmation sentences (You are worthy) focused on {pillar}. "
+            f"Speak directly to the listener using 'you' and 'your'. "
+            f"Keep each sentence calm and standalone so it sounds natural with a long pause after it. "
             f"No emojis, no hashtags, no brackets, no quotation marks, no meta commentary."
         )
-        line = await greenpt_chat(prompt, max_tokens=200, temperature=0.9) or fallback
-        await speak_in_vc(vc, line, bg_url=AFFIRM_BG_URL, bg_volume=0.25)
-        await asyncio.sleep(7)  
+
+        script = await greenpt_chat(prompt, max_tokens=300, temperature=0.85) or fallback
+        sentences = _split_into_sentences(script)
+
+        for sentence in sentences:
+            if time.time() >= end_time or not vc.is_connected():
+                break
+            last_line = sentence
+            await speak_in_vc(
+                vc,
+                sentence,
+                bg_url=AFFIRM_BG_URL,
+                bg_volume=0.25,
+                pause_after=8,  # 8 seconds of ambient music between every sentence
+            )
 
     if vc.is_connected():
-        await speak_in_vc(vc, "I hope I eased your mind, Defender. Thibby will return.",
-        bg_url=AFFIRM_BG_URL,
-        bg_volume=0.15,
+        await speak_in_vc(
+            vc,
+            "I hope I eased your mind, Defender. Thibby will return.",
+            bg_url=AFFIRM_BG_URL,
+            bg_volume=0.25,
+            pause_after=6,
         )
-        
-
 
 THIBBY_EMOJIS = ["<a:zvibe:1581480038849581178>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zprp:1581458561945436211>"]
 
