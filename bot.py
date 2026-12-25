@@ -66,19 +66,21 @@ FFMPEG_OPTIONS = {
 THIBBY_VOICE = "en-US-AnaNeural"
 AFFIRM_BG_URL = "https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION%204.mp3"
 
-async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_VOICE, bg_url: str | None = None, bg_volume: float = 0.15, pause_after: int = 7):
+async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_VOICE, bg_url: str | None = None, bg_volume: float = 0.15, pause_after: int = 7, bg_offset: float = 0.0) --> float:
     if not vc or not vc.is_connected() or vc.is_playing():
-        return
+        return bg_offset
 
     tts_path = "/tmp/thibby_voice.mp3"
     mix_path = "/tmp/thibby_mix.mp3"
     communicate = edge_tts.Communicate(text, voice, rate="-12%", pitch="-2Hz")
     await communicate.save(tts_path)
 
+    clip_duration = 0.0
     if bg_url:
         proc = await asyncio.create_subprocess_exec(
             "ffmpeg", "-y",
             "-i", tts_path,
+            "-ss", f"{bg_offset:.2f}",
             "-stream_loop", "-1",
             "-i", bg_url,
             "-filter_complex",
@@ -96,9 +98,13 @@ async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_V
     else:
         play_path = tts_path
 
+    start_ts = time.time()
     vc.play(nextcord.FFmpegPCMAudio(play_path))
     while vc.is_playing():
         await asyncio.sleep(0.5)
+    clip_duration = time.time() - start_ts
+
+    return bg_offset + clip_duration
 
 intents = nextcord.Intents.default()
 intents.message_content = True
@@ -301,12 +307,14 @@ def _split_into_sentences(text: str) -> list[str]:
 async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
     end_time = time.time() + (minutes * 60)
 
+    bg_offset = 0.0
     await speak_in_vc(
         vc,
         "Welcome, Defender. I'm Thibby! Take a slow, deep breath in, and relax as we begin ten minutes of affirmations.",
         bg_url=AFFIRM_BG_URL,
         bg_volume=0.25,
         pause_after=8,
+        bg_offset=bg_offset,
     )
 
     pillar, fallback = random.choice(AFFIRMATION_PILLARS)
@@ -336,12 +344,13 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
             if time.time() >= end_time or not vc.is_connected():
                 break
             last_line = sentence
-            await speak_in_vc(
+            bg_offset = await speak_in_vc(
                 vc,
                 sentence,
                 bg_url=AFFIRM_BG_URL,
                 bg_volume=0.25,
                 pause_after=8,  # 8 seconds of ambient music between every sentence
+                bg_offset=bg_offset,
             )
 
     if vc.is_connected():
