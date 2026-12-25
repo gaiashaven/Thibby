@@ -727,6 +727,13 @@ async def meditate(ctx):
     await delete_msg_safe(ctx.message)
     await ctx.send("Choose your meditation, Defender:", view=MeditationMenuView())
 
+@bot.slash_command(name="meditate", description="Open Thibby's meditation & affirmations menu")
+async def slash_meditate(interaction: nextcord.Interaction):
+    await interaction.response.send_message(
+        "Choose your meditation, Defender:",
+        view=MeditationMenuView(),
+        ephemeral=True,
+    )
 
 async def run_guided_session(track: dict, lead_minutes: int):
     text_channel = bot.get_channel(TEXT_CHANNEL_ID)
@@ -759,10 +766,14 @@ async def run_guided_session(track: dict, lead_minutes: int):
     except Exception:
         pass
 
-    # Schedule auto-delete after 3 hours without blocking the countdown
+    global waiting_session_end_ts
+    waiting_session_end_ts = time.time() + (lead_minutes * 60)
     bot.loop.create_task(delete_msg_safe(warning_msg, delay=3600))
-    await asyncio.sleep(lead_minutes * 60)
-    
+    try:
+        await asyncio.sleep(lead_minutes * 60)
+    finally:
+        waiting_session_end_ts = None
+
     guild_id = voice_channel.guild.id
     running_state = active_playlist_states.get(guild_id)
     existing_vc = voice_channel.guild.voice_client
@@ -822,7 +833,8 @@ async def random_guided_scheduler():
                 cand = random.randint(0, 23 * 60 + 59)
                 if all(abs(cand - m) >= 120 for m in chosen):
                     chosen.append(cand)
-            daily_times = sorted(f"{m // 60:02d}:{m % 60:02d}" for m in chosen)
+            daily_minutes = sorted(chosen)
+            daily_times = [f"{m // 60:02d}:{m % 60:02d}" for m in daily_minutes]
             print(f"Today's random Thibby guided sessions (UTC): {daily_times}")
 
         now_min = now_utc.hour * 60 + now_utc.minute
@@ -969,9 +981,15 @@ class DrawTicketView(nextcord.ui.View):
         )
 
 last_ticket_panel_msg = None
+last_ticket_repost_ts = 0.0
+waiting_session_end_ts: float | None = None
 
 async def repost_ticket_panel(channel):
-    global last_ticket_panel_msg
+    global last_ticket_panel_msg, last_ticket_repost_ts
+    now = time.monotonic()
+    if now - last_ticket_repost_ts < 60:
+        return
+    last_ticket_repost_ts = now
     old_msg = last_ticket_panel_msg
     embed = nextcord.Embed(
         description=(
@@ -994,6 +1012,25 @@ async def ticketpanel(ctx):
     await delete_msg_safe(ctx.message)
     ch = bot.get_channel(TICKET_CHANNEL_ID) or ctx.channel
     await repost_ticket_panel(ch)
+
+@bot.event
+async def on_voice_state_update(member: nextcord.Member, before: nextcord.VoiceState, after: nextcord.VoiceState):
+    if member.bot or not after.channel or after.channel.id != VOICE_CHANNEL_ID:
+        return
+    if before.channel and before.channel.id == VOICE_CHANNEL_ID:
+        return
+    if waiting_session_end_ts is None:
+        return
+
+    vc = member.guild.voice_client
+    if not vc or not vc.is_connected() or vc.is_playing():
+        return
+
+    mins_left = max(1, int((waiting_session_end_ts - time.time()) // 60) + 1)
+    await speak_in_vc(
+        vc,
+        f"Welcome, {member.display_name}. Our meditation begins in {mins_left} minute{'s' if mins_left != 1 else ''}.",
+    )
 
 @bot.event
 async def on_ready():
