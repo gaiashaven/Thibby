@@ -288,7 +288,7 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
     end_time = time.time() + (minutes * 60)
     await speak_in_vc(
         vc,
-        "Welcome, Defender. I'm Thibby! Take a slow, deep breath in, and relax as we begin ten minutes of affirmations."
+        "Welcome, Defender. I'm Thibby! Take a slow, deep breath in, and relax as we begin ten minutes of affirmations.",
         bg_url=AFFIRM_BG_URL,
         bg_volume=0.15,
     )
