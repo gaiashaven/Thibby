@@ -561,7 +561,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         await delete_msg_safe(start_msg)
         return
 
-    I active_sessions.add(voice_channel.guild.id)
+    active_sessions.add(voice_channel.guild.id)
     if status_label:
         await set_voice_status(voice_channel.id, status_label)
     session_quote = await generate_session_parable(mode, channel=ctx.channel)
