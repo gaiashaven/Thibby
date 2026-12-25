@@ -710,6 +710,7 @@ async def on_message(message):
     global last_ai_reply_time
     await bot.process_commands(message)
     if message.author == bot.user or message.content.startswith("!"):
+        repost_ticket_panel(message.channel)
         return
    
     is_from_tammy = message.author.id == TAMMY_ID
@@ -762,6 +763,7 @@ async def on_message(message):
         if reply:
             await message.channel.send(reply)
 
+
 class DrawTicketView(nextcord.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
@@ -813,6 +815,21 @@ class DrawTicketView(nextcord.ui.View):
             ephemeral=True,
         )
 
+last_ticket_panel_msg = None
+
+async def repost_ticket_panel(channel):
+    global last_ticket_panel_msg
+    old_msg = last_ticket_panel_msg
+    try:
+        last_ticket_panel_msg = await channel.send(
+            "Send love, prayers, or good intentions to a friend today, or simply hold them in mind with kindness. 🪷❤️",
+            view=DrawTicketView(),
+        )
+        if old_msg:
+            await delete_msg_safe(old_msg)
+    except Exception as e:
+        print(f"Ticket panel repost error: {e}")
+
 @bot.command()
 @commands.has_permissions(manage_channels=True)
 async def ticketpanel(ctx):
@@ -828,6 +845,7 @@ async def ticketpanel(ctx):
     )
     embed.set_footer(text="Gaia's Haven 🪷 • Cosmic Ticket Draw")
     await ch.send(embed=embed, view=DrawTicketView())
+    await repost_ticket_panel(ch)
 
 @bot.event
 async def on_ready():
