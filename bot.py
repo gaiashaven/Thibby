@@ -362,11 +362,11 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
             await set_voice_status(vc.channel.id, "")
 
 VC_STATUS_LABELS = {
-    "affirmations_lead": "Affirmations start in ~10m",
-    "affirmations_live": "Affirmations Live",
-    "sleep": "Spiriting away in the astral..",
-    "mini_meditation": "Mini Meditation",
-    "ambient": "Ambience",
+    "affirmations_lead": "Affirmations starting in ~10m ⏳",
+    "affirmations_live": "Affirmations Live 🔴",
+    "sleep": "Sleep Session | Spiriting away.. 🧞",
+    "mini_meditation": "Mini Meditation | Transcendence 🧘🏾",
+    "ambient": "Ambience | Relax ✨",
 }
 
 async def set_voice_status(channel_id: int, status: str | None) -> None:
@@ -408,7 +408,7 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     
     embed = nextcord.Embed(
         description=(
-            f"## Thibby's Harmonic Controls {headed_emoji}\n"
+            f"## Thibby's Harmonic Controls {header_emoji}\n"
             f"**{channel_name}**.{quote_block}\n\n"
             f"🌕 **Mode:** {state['mode']}\n"
             f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`{name_suffix}\n"
