@@ -69,25 +69,30 @@ async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_V
     if not vc or not vc.is_connected() or vc.is_playing():
         return
 
-    out_path = "/tmp/thibby_voice.mp3"
+    tts_path = "/tmp/thibby_voice.mp3"
+    mix_path = "/tmp/thibby_mix.mp3"
     communicate = edge_tts.Communicate(text, voice, rate="-12%", pitch="-2Hz")
-    await communicate.save(out_path)
+    await communicate.save(tts_path)
 
     if bg_url:
-        # Mix Thibby's TTS (input 0) with your background track (input 1)
-        source = nextcord.FFmpegPCMAudio(
-            out_path,
-            options=(
-                f'-i "{bg_url}" '
-                f'-filter_complex "[1:a]volume={bg_volume}[bg];'
-                f'[0:a][bg]amix=inputs=2:duration=first:normalize=0[a]" '
-                f'-map "[a]" -vn -ar 48000 -ac 2'
-            ),
+        proc = await asyncio.create_subprocess_exec(
+            "ffmpeg", "-y",
+            "-i", tts_path,
+            "-i", bg_url,
+            "-filter_complex",
+            f"[1:a]volume={bg_volume}[bg];[0:a][bg]amix=inputs=2:duration=first:normalize=0[a]",
+            "-map", "[a]",
+            "-vn", "-ar", "48000", "-ac", "2",
+            mix_path,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.DEVNULL,
         )
+        await proc.wait()
+        play_path = mix_path if proc.returncode == 0 else tts_path
     else:
-        source = nextcord.FFmpegPCMAudio(out_path)
+        play_path = tts_path
 
-    vc.play(source)
+    vc.play(nextcord.FFmpegPCMAudio(play_path))
     while vc.is_playing():
         await asyncio.sleep(0.5)
 
@@ -306,7 +311,7 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
             f"No emojis, no hashtags, no brackets, no quotation marks, no meta commentary."
         )
         line = await greenpt_chat(prompt, max_tokens=200, temperature=0.9) or fallback
-        await speak_in_vc(vc, line)
+        await speak_in_vc(vc, line, bg_url=AFFIRM_BG_URL, bg_volume=0.25)
         await asyncio.sleep(7)  
 
     if vc.is_connected():
