@@ -878,14 +878,14 @@ async def daily_affirmations_scheduler():
 
         if triggered_today or affirmation_min is None:
             await bot.change_presence(
-                activity=nextcord.CustomActivity(name="🌙 Next Affirmations tomorrow..")
+                activity=nextcord.CustomActivity(name="🌙 The Avaturtle rests. Next session tomorrow..")
             )
         else:
             diff = affirmation_min - now_min
             if diff <= 0:
                 triggered_today = True
                 await bot.change_presence(
-                    activity=nextcord.CustomActivity(name="🔮 Affirmations in progress..")
+                    activity=nextcord.CustomActivity(name="🔮🐢 Currently in session..")
                 )
                 bot.loop.create_task(run_scheduled_affirmations(lead_minutes=10))
             elif diff <= 10:
