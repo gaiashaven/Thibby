@@ -66,7 +66,7 @@ FFMPEG_OPTIONS = {
 THIBBY_VOICE = "en-US-AnaNeural"
 AFFIRM_BG_URL = "https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION%204.mp3"
 
-async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_VOICE, bg_url: str | None = None, bg_volume: float = 0.15):
+async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_VOICE, bg_url: str | None = None, bg_volume: float = 0.15, pause_after: int = 7):
     if not vc or not vc.is_connected() or vc.is_playing():
         return
 
@@ -95,10 +95,6 @@ async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_V
         play_path = mix_path if proc.returncode == 0 else tts_path
     else:
         play_path = tts_path
-
-    vc.play(nextcord.FFmpegPCMAudio(play_path))
-    while vc.is_playing():
-        await asyncio.sleep(0.5)
 
     vc.play(nextcord.FFmpegPCMAudio(play_path))
     while vc.is_playing():
@@ -296,8 +292,6 @@ AFFIRMATION_PILLARS = [
     ("physical strength", "Your body is so resilient and capable. You are constantly healing. Honor the strength and quiet power that carries you through each day."),
     ("spirituality", "Your spirit is connected to everything. You are a being of love. You are grounded, protected, and deeply connected to the earth and the cosmos."),
 ]
-
-import re
 
 def _split_into_sentences(text: str) -> list[str]:
     # Splits on . ! ? so Thibby pauses between every single sentence
@@ -756,7 +750,7 @@ class GuidedMeditationSelect(nextcord.ui.Select):
             return
 
         if choice == "affirm":
-            await interaction.followup.send("✨ Starting your **10 Minute Affirmations** in voice...", ephemeral=True)
+            await interaction.followup.send("✨ Starting your **10 Minute Affirmations**...", ephemeral=True)
             vc = await connect_clean(voice_channel)
             try:
                 await run_affirmations_session(vc, minutes=10)
