@@ -172,17 +172,6 @@ async def generate_cryptic_invite(duration: str, theme: str, minutes_until: int,
     )
     return await greenpt_chat(prompt, max_tokens=400, temperature=0.85, channel=channel) or fallback
 
-async def generate_already_playing_line(channel_name: str, channel=None) -> str:
-    fallback = (
-        f"I am resonating in *{channel_name}*, seeker. Slip into the current and let me carry you without breaking the tide.🐢🌌"
-    )
-    prompt = (
-        f"You are Thibby the Cosmic Avatar Turtle (Avaturtle) on Gaia's Haven. " 
-        f"Write a short, poetic, mysterious 1 sentence reply telling them you are already playing in *{channel_name}* and inviting them to join that channel. "
-        f"No hashtags, no brackets, meta commentary, en dashes, or em dashes. Use commas or periods instead. "
-    )
-    return await greenpt_chat(prompt, max_tokens=400, temperature=0.85) or fallback
-
 async def generate_free_reply(user_message: str, channel=None, context: str = "") -> str:
     fallback = "I hear the ripple of your words across the shell. Breathe slow seeker, and join me when the current is steady."
     context_block = f"CONTEXT: {context}\n" if context else ""
@@ -419,7 +408,7 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     
     embed = nextcord.Embed(
         description=(
-            f"## Thibby's Harmonic Controls <a:zsleep:1585959400898826240>\n"
+            f"## Thibby's Harmonic Controls {headed_emoji}\n"
             f"**{channel_name}**.{quote_block}\n\n"
             f"🌕 **Mode:** {state['mode']}\n"
             f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`{name_suffix}\n"
@@ -552,8 +541,9 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
     existing_vc = next((c for c in bot.voice_clients if c.guild == voice_channel.guild and c.is_connected()), None)
     if voice_channel.guild.id in active_sessions or existing_vc:
         room_name = existing_vc.channel.name if (existing_vc and existing_vc.channel) else voice_channel.name
-        line = await generate_already_playing_line(room_name, channel=ctx.channel)
-        await ctx.send(line)
+        await ctx.send(
+            f"I am currently in a session, Defender. Enter the portal. <#{VOICE_CHANNEL_ID}> <a:zportal:1584901915047759882> "
+        )
         return
     
     async with ctx.channel.typing():
@@ -1004,30 +994,30 @@ async def daily_affirmations_scheduler():
 
         if triggered_today or affirmation_min is None:
             await bot.change_presence(
-                activity=nextcord.CustomActivity(name="🌙 Next session tomorrow..")
+                activity=nextcord.CustomActivity(name="🌙 I shall return tomorrow..")
             )
         else:
             diff = affirmation_min - now_min
             if diff <= 0:
                 triggered_today = True
                 await bot.change_presence(
-                    activity=nextcord.CustomActivity(name="🔮🐢 Currently in session..")
+                    activity=nextcord.CustomActivity(name="🔮 Live..")
                 )
                 bot.loop.create_task(run_scheduled_affirmations(lead_minutes=10))
             elif diff <= 10:
                 triggered_today = True
                 await bot.change_presence(
-                    activity=nextcord.CustomActivity(name=f"✨ Affirmations in {diff} min in Voice..")
+                    activity=nextcord.CustomActivity(name=f"✨ Meditation in {diff} min in Voice..")
                 )
                 bot.loop.create_task(run_scheduled_affirmations(lead_minutes=diff))
             elif diff >= 60:
                 hrs = round(diff / 60)
                 await bot.change_presence(
-                    activity=nextcord.CustomActivity(name=f"✨ Next Affirmations in ~{hrs}h..")
+                    activity=nextcord.CustomActivity(name=f"✨ Next Meditation in ~{hrs}h..")
                 )
             else:
                 await bot.change_presence(
-                    activity=nextcord.CustomActivity(name=f"✨ Next Affirmations in {diff} min..")
+                    activity=nextcord.CustomActivity(name=f"✨ Next Meditation in {diff} min..")
                 )
 
         await asyncio.sleep(60)
