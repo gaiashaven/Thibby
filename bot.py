@@ -66,7 +66,7 @@ FFMPEG_OPTIONS = {
 THIBBY_VOICE = "en-US-AnaNeural"
 AFFIRM_BG_URL = "https://ia903108.us.archive.org/20/items/meditation-4/MEDITATION%204.mp3"
 
-async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_VOICE, bg_url: str | None = None, bg_volume: float = 0.15, pause_after: int = 7, bg_offset: float = 0.0) --> float:
+async def speak_in_vc(vc: nextcord.VoiceClient, text: str, voice: str = THIBBY_VOICE, bg_url: str | None = None, bg_volume: float = 0.15, pause_after: int = 7, bg_offset: float = 0.0) -> float:
     if not vc or not vc.is_connected() or vc.is_playing():
         return bg_offset
 
