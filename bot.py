@@ -738,7 +738,7 @@ async def sleep(ctx, *, channel_name: str = None):
         SLEEP_PLAYLIST,
         mode="Sleep Session",
         loops=18,
-        start_text=f"Aśe, my seeker. Join me as I submerge your mind into a deep sleep session in <#{VOICE_CHANNEL_ID}>...",
+        start_text=f"Aśe. I shall begin our sleep session in <#{VOICE_CHANNEL_ID}>...",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
         status_label=VC_STATUS_LABELS["sleep"],
