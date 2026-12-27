@@ -564,7 +564,7 @@ async def _send_command_reply(
         return None
     return await target.send(content, delete_after=delete_after)
 
-async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mode: str, loops: int, start_text: str, end_text: str, end_delay: float, status_label: str | None = None):
+async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mode: str, loops: int, start_text: str, end_text: str, end_delay: float, status_label: str | None = None, ephemeral_status: bool = False):
     await delete_msg_safe(ctx.message)
     voice_channel = await resolve_voice_channel(ctx, channel_name)
     if not voice_channel:
