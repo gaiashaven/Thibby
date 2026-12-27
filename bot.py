@@ -992,6 +992,7 @@ async def daily_affirmations_scheduler():
                 while len(chosen) < AFFIRMATIONS_PER_DAY and attempts < 200:
                     attempts += 1
                     cand = random.randint(0, 23 * 60 + 59)
+                    # Keep sessions at least 2 hours (120 mins) apart
                     if all(abs(cand - m) >= 120 for m in chosen):
                         chosen.append(cand)
                 daily_minutes = sorted(chosen)
@@ -999,28 +1000,31 @@ async def daily_affirmations_scheduler():
                 print(f"Today's Affirmations (UTC): {daily_times}")
 
             now_min = now_utc.hour * 60 + now_utc.minute
+
+            # Remove any times that already passed
             daily_minutes = [m for m in daily_minutes if m >= now_min]
 
             if not daily_minutes:
-                await set_presence_safe("🌙 I shall return tomorrow..")
+                status_text = "🌙 I shall return tomorrow.."
             else:
                 next_min = daily_minutes[0]
                 diff = next_min - now_min
 
                 if diff <= 0:
                     daily_minutes.pop(0)
-                    await set_presence_safe("🔮 Live..")
+                    status_text = "🔮 Live.."
                     bot.loop.create_task(run_scheduled_affirmations(lead_minutes=10))
                 elif diff <= 10:
                     daily_minutes.pop(0)
-                    await set_presence_safe(f"✨ Meditation in {diff} min in Voice..")
+                    status_text = f"✨ Meditation in {diff} min in Voice.."
                     bot.loop.create_task(run_scheduled_affirmations(lead_minutes=diff))
                 elif diff >= 60:
                     hrs = round(diff / 60)
-                    await set_presence_safe(f"✨ Next Meditation in ~{hrs}h..")
+                    status_text = f"✨ Next Meditation in ~{hrs}h.."
                 else:
-                    await set_presence_safe(f"✨ Next Meditation in {diff} min..")
+                    status_text = f"✨ Next Meditation in {diff} min.."
 
+            await set_presence_safe(status_text)
         except Exception as e:
             print(f"daily_affirmations_scheduler error: {e}")
 
