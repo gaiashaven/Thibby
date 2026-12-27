@@ -1075,7 +1075,7 @@ async def random_minimeditation():
             daily_times = [f"{m // 60:02d}:{m % 60:02d}" for m in daily_minutes]
             print(f"Today's random Thibby guided sessions (UTC): {daily_times}")
 
-                now_min = now_utc.hour * 60 + now_utc.minute
+        now_min = now_utc.hour * 60 + now_utc.minute
         daily_minutes = [m for m in daily_minutes if m >= now_min]
 
         if daily_minutes:
