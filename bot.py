@@ -565,7 +565,8 @@ async def _send_command_reply(
     return await target.send(content, delete_after=delete_after)
 
 async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mode: str, loops: int, start_text: str, end_text: str, end_delay: float, status_label: str | None = None, ephemeral_status: bool = False):
-    await delete_msg_safe(ctx.message)
+    if not isinstance(ctx, nextcord.Interaction):
+        await delete_msg_safe(ctx.message)
     voice_channel = await resolve_voice_channel(ctx, channel_name)
     if not voice_channel:
         return
@@ -579,18 +580,31 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
     existing_vc = next((c for c in bot.voice_clients if c.guild == voice_channel.guild and c.is_connected()), None)
     if voice_channel.guild.id in active_sessions or existing_vc:
         room_name = existing_vc.channel.name if (existing_vc and existing_vc.channel) else voice_channel.name
-        await ctx.send(
+        await _send_command_reply(
+            ctx,
             f"I am currently in a session, Defender. Enter the portal. <#{VOICE_CHANNEL_ID}> <a:zportal:1584901915047759882> "
+            ephemeral=ephemeral_status
         )
         return
     
-    async with ctx.channel.typing():
-        await asyncio.sleep(0.5)
-        start_msg = await ctx.send(start_text.format(channel=voice_channel.name))
+    if isinstance(ctx, nextcord.Interaction):
+        start_msg = await _send_command_reply(
+            ctx,
+            start_text.format(channel=voice_channel.name),
+            ephemeral=ephemeral_status,
+        )
+    else:
+        async with ctx.channel.typing():
+            await asyncio.sleep(0.5)
+            start_msg = await ctx.send(start_text.format(channel=voice_channel.name))
     try:
         vc = await connect_clean(voice_channel)
     except Exception as e:
-        await ctx.send(f"🧿 I could not connect to the voice channel: {e}", delete_after=5)
+        await _send_command_reply(
+        ctx,
+        f"🧿 I could not connect to the voice channel: {e}", 
+        ephemeral=True,
+        delete_after=5)
         await delete_msg_safe(start_msg)
         return
 
@@ -684,7 +698,12 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
                     state["index"] += 1
                 await asyncio.sleep(2)
     except Exception as e:
-        await ctx.send(f"🧿 I could not load my tracks, seeker: {e}", delete_after=30)
+        await _send_command_reply(
+            ctx,
+            f"🧿 I could not load my tracks, seeker: {e}",
+            ephemeral=True,
+            delete_after=30,
+        )
     
     finally:
         if status_label:
@@ -703,7 +722,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         await delete_msg_safe(view.msg)
         await delete_msg_safe(start_msg)
         if not was_stopped:
-            end_msg = await ctx.send(end_text)
+            end_msg = await _send_command_reply(ctx, end_text, ephemeral=ephemeral_status, delete_after=end_delay)
             await delete_msg_safe(end_msg, delay=end_delay)
 
 
