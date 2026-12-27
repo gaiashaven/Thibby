@@ -1,15 +1,16 @@
-import nextcord
 from nextcord.ext import commands
-import asyncio
+from nextcord.http import Route
+from contextlib import nullcontext
 from datetime import datetime, timezone
+import nextcord
+import asyncio
 import os
 import random
-from contextlib import nullcontext
 import aiohttp
 import time 
 import edge_tts
 import re
-from nextcord.http import Route
+import json
 
 # --- MOBILE SECURE CONFIGURATION ---
 TOKEN = os.environ.get("DISCORD_TOKEN")
@@ -126,7 +127,6 @@ active_playlist_states: dict[int, dict] = {}
 active_session_tokens: dict[int, int] = {}
 session_counter = 0
 sibling_chat_tracker: dict[int, dict] = {}
-daily_ticket_draws: dict[tuple[int, int], dict] = {}
 _last_vc_status: dict[int, str] = {}
 AFFIRMATIONS_PER_DAY = 2  
 
@@ -1137,6 +1137,24 @@ async def on_message(message):
         if reply:
             await message.channel.send(reply)
 
+TICKET_DRAWS_PATH = "/tmp/thibby_ticket_draws.json"
+COOLDOWN_SEC = 24 * 60 * 60
+
+def load_ticket_draws() -> dict:
+    try:
+        with open(TICKET_DRAWS_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+def save_ticket_draws(data: dict) -> None:
+    try:
+        with open(TICKET_DRAWS_PATH, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+    except Exception as e:
+        print(f"Ticket draw save skipped: {e}")
+
+daily_ticket_draws: dict[str, dict] = load_ticket_draws()
 
 class DrawTicketView(nextcord.ui.View):
     def __init__(self):
@@ -1153,16 +1171,18 @@ class DrawTicketView(nextcord.ui.View):
         if not guild:
             return
 
-        today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        key = (guild.id, interaction.user.id)
+        now = time.time()
+        key = f"{guild.id}:{interaction.user.id}"
         record = daily_ticket_draws.get(key)
 
-        # Already drew today -> remind them privately who they drew
-        if record and record.get("day") == today_str:
+        # Already drew within the last 24 hours -> remind them + show live unlock countdown
+        if record and (now - record.get("ts", 0)) < COOLDOWN_SEC:
             target = guild.get_member(record["target_id"])
             target_text = target.mention if target else f"<@{record['target_id']}>"
+            next_pull_ts = int(record["ts"] + COOLDOWN_SEC)
             await interaction.response.send_message(
-                f"<a:zorb:1584902191037288489> You summoned {target_text} for today, seeker. ",
+                f"<a:zorb:1584902191037288489> You summoned {target_text} for today, seeker. "
+                f"<a:zvision:1581164020122128545> Your next ticket unlocks <t:{next_pull_ts}:R>.",
                 ephemeral=True,
             )
             return
@@ -1179,8 +1199,12 @@ class DrawTicketView(nextcord.ui.View):
             )
             return
 
+        last_target_id = record.get("target_id") if record else None
+        if len(candidates) > 1 and last_target_id is not None:
+            candidates = [m for m in candidates if m.id != last_target_id]
         lucky = random.choice(candidates)
-        daily_ticket_draws[key] = {"day": today_str, "target_id": lucky.id}
+        daily_ticket_draws[key] = {"ts": now, "target_id": lucky.id}
+        save_ticket_draws(daily_ticket_draws)
 
         await interaction.response.send_message(
             f"<a:zprp:1581458561945436211> Your ticket for today is **{lucky.mention}**.\n",
