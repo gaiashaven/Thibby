@@ -547,6 +547,22 @@ class MeditationControlView(nextcord.ui.View):
         else:
             await interaction.response.send_message("🧿 I am not in a voice channel, seeker.", ephemeral=True, delete_after=5)
 
+async def _send_command_reply(
+    target: commands.Context | nextcord.Interaction,
+    content: str,
+    *,
+    ephemeral: bool = False,
+    delete_after: float | None = None,
+):
+    if isinstance(target, nextcord.Interaction):
+        if not target.response.is_done():
+            await target.response.send_message(content, ephemeral=ephemeral)
+        else:
+            msg = await target.followup.send(content, ephemeral=ephemeral, wait=True)
+            if delete_after and not ephemeral:
+                bot.loop.create_task(delete_msg_safe(msg, delay=delete_after))
+        return None
+    return await target.send(content, delete_after=delete_after)
 
 async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mode: str, loops: int, start_text: str, end_text: str, end_delay: float, status_label: str | None = None):
     await delete_msg_safe(ctx.message)
@@ -698,34 +714,55 @@ async def _spark_runner(track, lead_minutes: int):
     finally:
         await set_voice_status(VOICE_CHANNEL_ID, "")
 
-@bot.command()
-async def spark(ctx, lead_minutes: int = 5):
-    await delete_msg_safe(ctx.message)
+async def _start_spark(target, lead_minutes: int, channel_name: str | None = None):
     lead_minutes = max(0, min(60, lead_minutes))
     track = random.choice(GUIDED_MEDITATION)
     bot.loop.create_task(_spark_runner(track, lead_minutes))
+    await _send_command_reply(
+        target,
+        f"✨ Spark queued for **{track['theme']}** in ~{lead_minutes}m.",
+        ephemeral=True,
+        delete_after=8,
+    )
 
-
-@bot.command()
-async def moon(ctx, *, channel_name: str = None):
+@bot.command(name="spark")
+async def spark_cmd(ctx, lead_minutes: int = 5):
     await delete_msg_safe(ctx.message)
-    voice_channel = await resolve_voice_channel(ctx, channel_name)
+    await _start_spark(ctx, lead_minutes)
+
+@bot.slash_command(name="spark", description="Queue a spontaneous guided meditation spark")
+async def slash_spark(interaction: nextcord.Interaction, lead_minutes: int = 5):
+    await _start_spark(interaction, lead_minutes)
+
+
+async def _start_moon(target, channel_name: str | None = None):
+    guild = target.guild
+    voice_channel = await resolve_voice_channel(target, channel_name) if hasattr(target, "guild") else None
     if not voice_channel:
         return
 
     track = random.choice(GUIDED_MEDITATION)
-    start_msg = await ctx.send(
-        f"I call your spirit unto <#{VOICE_CHANNEL_ID}> for __{track['theme']}__. I await your arrival, seeker..."
+    text_channel = bot.get_channel(TEXT_CHANNEL_ID) or (guild.get_channel(VOICE_CHANNEL_ID) if guild else None)
+    start_msg = None
+    if text_channel:
+        start_msg = await text_channel.send(
+            f"I call your spirit unto <#{VOICE_CHANNEL_ID}> for __{track['theme']}__. I await your arrival, seeker..."
+        )
+    await _send_command_reply(
+        target,
+        f"🌑 Calling your spirit for **{track['theme']}** in <#{VOICE_CHANNEL_ID}>.",
+        ephemeral=True,
+        delete_after=6,
     )
+
     try:
         vc = await connect_clean(voice_channel)
     except Exception as e:
-        await ctx.send(f"🧿 I could not connect to the voice channel: {e}", delete_after=5)
+        await _send_command_reply(target, f"🧿 I could not connect to the voice channel: {e}", ephemeral=True, delete_after=5)
         await delete_msg_safe(start_msg)
         return
-        
-    await set_voice_status(voice_channel.id, "Lunar meditation • Flowing")
 
+    await set_voice_status(voice_channel.id, "Lunar meditation • Flowing")
     quote = await generate_session_parable("Lunar Guided Meditation", channel=voice_channel)
     ui_embed = build_guided_embed(track, voice_channel.name, mode_label="Lunar Guided Meditation", quote=quote)
     ui_msg = await voice_channel.send(embed=ui_embed)
@@ -736,59 +773,113 @@ async def moon(ctx, *, channel_name: str = None):
         await set_voice_status(voice_channel.id, "")
         if vc.is_connected():
             await vc.disconnect()
+        await delete_msg_safe(ui_msg)
         await delete_msg_safe(start_msg)
-        end_msg = await ctx.send(f"*{track['theme']}* is complete. Asé. 🌑")
-        await delete_msg_safe(end_msg, delay=20)
+        if text_channel:
+            end_msg = await text_channel.send(f"*{track['theme']}* is complete. Asé. 🌑")
+            await delete_msg_safe(end_msg, delay=20)
+
+@bot.command(name="moon")
+async def moon_cmd(ctx, *, channel_name: str = None):
+    await delete_msg_safe(ctx.message)
+    await _start_moon(ctx, channel_name)
+
+@bot.slash_command(name="moon", description="Start a random lunar guided meditation")
+async def slash_moon(interaction: nextcord.Interaction, channel_name: str = None):
+    await _start_moon(interaction, channel_name)
 
 
-@bot.command()
-async def ase(ctx, *, channel_name: str = None):
+@bot.command(name="ase")
+async def ase_cmd(ctx, *, channel_name: str = None):
     await run_playlist_command(
         ctx,
         channel_name,
         PLAYLIST,
         mode="Asé Resonance",
         loops=1,
-        start_text=f"Asé. I will begin your session in <#{VOICE_CHANNEL_ID}>...",
+        start_text=f"Asé. Join me in <#{VOICE_CHANNEL_ID}> for our ambient session.",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
         status_label=VC_STATUS_LABELS["ambient"],
     )
 
+@bot.slash_command(name="ase", description="Start Thibby's Asé ambient resonance session")
+async def slash_ase(interaction: nextcord.Interaction, channel_name: str = None):
+    await run_playlist_command(
+        interaction,
+        channel_name,
+        PLAYLIST,
+        mode="Asé Resonance",
+        loops=1,
+        start_text=f"Asé. Join me in <#{VOICE_CHANNEL_ID}> for our ambient session.",
+        end_text="Our journey is complete. The Avaturtle will return...",
+        end_delay=600,
+        status_label=VC_STATUS_LABELS["ambient"],
+        ephemeral_status=True,
+    )
 
-@bot.command()
-async def sleep(ctx, *, channel_name: str = None):
+@bot.command(name="sleep")
+async def sleep_cmd(ctx, *, channel_name: str = None):
     await run_playlist_command(
         ctx,
         channel_name,
         SLEEP_PLAYLIST,
         mode="Sleep Session",
         loops=18,
-        start_text=f"Aśe. I will begin your session in <#{VOICE_CHANNEL_ID}>...",
+        start_text=f"Aśe, my seeker. Join me as I submerge your mind into a deep sleep session in <#{VOICE_CHANNEL_ID}>...",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
         status_label=VC_STATUS_LABELS["sleep"],
     )
 
+@bot.slash_command(name="sleep", description="Start Thibby's overnight sleep playlist")
+async def slash_sleep(interaction: nextcord.Interaction, channel_name: str = None):
+    await run_playlist_command(
+        interaction,
+        channel_name,
+        SLEEP_PLAYLIST,
+        mode="Sleep Session",
+        loops=18,
+        start_text=f"Aśe, my seeker. Join me as I submerge your mind into a deep sleep session in <#{VOICE_CHANNEL_ID}>...",
+        end_text="Our journey is complete. The Avaturtle will return...",
+        end_delay=600,
+        status_label=VC_STATUS_LABELS["sleep"],
+        ephemeral_status=True,
+    )
 
-@bot.command()
-async def stop(ctx):
+async def _stop_session(target):
+    guild = target.guild
+    vc = guild.voice_client if guild else None
+    if vc:
+        channel_id = vc.channel.id if vc.channel else None
+        if guild:
+            stopped_early.add(guild.id)
+        await vc.disconnect()
+        if channel_id:
+            await set_voice_status(channel_id, "")
+        await _send_command_reply(
+            target,
+            "🪬 Our journey ended early. The Avaturtle will return.",
+            ephemeral=True,
+            delete_after=20,
+        )
+    else:
+        await _send_command_reply(
+            target,
+            "🧿 I could not find a voice channel, seeker.",
+            ephemeral=True,
+            delete_after=20,
+        )
+
+@bot.command(name="stop")
+async def stop_cmd(ctx):
     await delete_msg_safe(ctx.message)
-    async with ctx.channel.typing():
-        await asyncio.sleep(1)
-        vc = ctx.voice_client
-        if vc:
-            channel_id = vc.channel.id if vc.channel else None
-            if ctx.guild:
-                stopped_early.add(ctx.guild.id)
-            await vc.disconnect()
-            if channel_id:
-                await set_voice_status(channel_id, "")
-            msg = await ctx.send("🪬 Our journey ended early. The Avaturtle will return.")
-        else:
-            msg = await ctx.send("🧿 I could not find a voice channel, seeker.")
-    await delete_msg_safe(msg, delay=20)
+    await _stop_session(ctx)
 
+@bot.slash_command(name="stop", description="Stop Thibby's active voice session")
+async def slash_stop(interaction: nextcord.Interaction):
+    await _stop_session(interaction)
+    
 
 class GuidedMeditationSelect(nextcord.ui.Select):
     def __init__(self):
