@@ -582,7 +582,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         room_name = existing_vc.channel.name if (existing_vc and existing_vc.channel) else voice_channel.name
         await _send_command_reply(
             ctx,
-            f"I am currently in a session, Defender. Enter the portal. <#{VOICE_CHANNEL_ID}> <a:zportal:1584901915047759882> "
+            f"I am currently in a session, Defender. Enter the portal. <#{VOICE_CHANNEL_ID}> <a:zportal:1584901915047759882> ",
             ephemeral=ephemeral_status
         )
         return
