@@ -981,63 +981,48 @@ async def daily_affirmations_scheduler():
     daily_minutes: list[int] = []
 
     while not bot.is_closed():
-        now_utc = datetime.now(timezone.utc)
-        today_str = now_utc.strftime("%Y-%m-%d")
+        try:
+            now_utc = datetime.now(timezone.utc)
+            today_str = now_utc.strftime("%Y-%m-%d")
 
-        if scheduled_day != today_str:
-            scheduled_day = today_str
-            chosen = []
-            attempts = 0
-            while len(chosen) < AFFIRMATIONS_PER_DAY and attempts < 200:
-                attempts += 1
-                cand = random.randint(0, 23 * 60 + 59)
-                # Keep sessions at least 2 hours (120 mins) apart
-                if all(abs(cand - m) >= 120 for m in chosen):
-                    chosen.append(cand)
-            daily_minutes = sorted(chosen)
-            daily_times = [f"{m // 60:02d}:{m % 60:02d}" for m in daily_minutes]
-            print(f"Today's Affirmations (UTC): {daily_times}")
+            if scheduled_day != today_str:
+                scheduled_day = today_str
+                chosen = []
+                attempts = 0
+                while len(chosen) < AFFIRMATIONS_PER_DAY and attempts < 200:
+                    attempts += 1
+                    cand = random.randint(0, 23 * 60 + 59)
+                    if all(abs(cand - m) >= 120 for m in chosen):
+                        chosen.append(cand)
+                daily_minutes = sorted(chosen)
+                daily_times = [f"{m // 60:02d}:{m % 60:02d}" for m in daily_minutes]
+                print(f"Today's Affirmations (UTC): {daily_times}")
 
-        now_min = now_utc.hour * 60 + now_utc.minute
+            now_min = now_utc.hour * 60 + now_utc.minute
+            daily_minutes = [m for m in daily_minutes if m >= now_min]
 
-        # Remove any times that already passed
-        daily_minutes = [m for m in daily_minutes if m >= now_min]
-
-        if not daily_minutes:
-            await bot.change_presence(
-                activity=nextcord.CustomActivity(name="🌙 I shall return tomorrow..")
-            )
-        else:
-            next_min = daily_minutes[0]
-            diff = next_min - now_min
-
-            if diff <= 0:
-                daily_minutes.pop(0)
-                await bot.change_presence(
-                    activity=nextcord.CustomActivity(name="🔮 Live..")
-                )
-                bot.loop.create_task(run_scheduled_affirmations(lead_minutes=10))
-            elif diff <= 10:
-                daily_minutes.pop(0)
-                await bot.change_presence(
-                    activity=nextcord.CustomActivity(
-                        name=f"✨ Meditation in {diff} min in Voice.."
-                    )
-                )
-                bot.loop.create_task(run_scheduled_affirmations(lead_minutes=diff))
-            elif diff >= 60:
-                hrs = round(diff / 60)
-                await bot.change_presence(
-                    activity=nextcord.CustomActivity(
-                        name=f"✨ Next Meditation in ~{hrs}h.."
-                    )
-                )
+            if not daily_minutes:
+                await set_presence_safe("🌙 I shall return tomorrow..")
             else:
-                await bot.change_presence(
-                    activity=nextcord.CustomActivity(
-                        name=f"✨ Next Meditation in {diff} min.."
-                    )
-                )
+                next_min = daily_minutes[0]
+                diff = next_min - now_min
+
+                if diff <= 0:
+                    daily_minutes.pop(0)
+                    await set_presence_safe("🔮 Live..")
+                    bot.loop.create_task(run_scheduled_affirmations(lead_minutes=10))
+                elif diff <= 10:
+                    daily_minutes.pop(0)
+                    await set_presence_safe(f"✨ Meditation in {diff} min in Voice..")
+                    bot.loop.create_task(run_scheduled_affirmations(lead_minutes=diff))
+                elif diff >= 60:
+                    hrs = round(diff / 60)
+                    await set_presence_safe(f"✨ Next Meditation in ~{hrs}h..")
+                else:
+                    await set_presence_safe(f"✨ Next Meditation in {diff} min..")
+
+        except Exception as e:
+            print(f"daily_affirmations_scheduler error: {e}")
 
         await asyncio.sleep(60)
 
