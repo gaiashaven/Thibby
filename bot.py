@@ -130,6 +130,23 @@ sibling_chat_tracker: dict[int, dict] = {}
 _last_vc_status: dict[int, str] = {}
 AFFIRMATIONS_PER_DAY = 2  
 
+last_ticket_panel_msg = None
+last_ticket_repost_ts = 0.0
+waiting_session_end_ts: float | None = None
+_last_presence_text: str | None = None
+next_mini_meditation_ts: float | None = None
+active_session_label: str | None = None
+
+async def set_presence_safe(text: str) -> None:
+    global _last_presence_text
+    if text == _last_presence_text:
+        return
+    try:
+        await bot.change_presence(activity=nextcord.CustomActivity(name=text))
+        _last_presence_text = text
+    except Exception as e:
+        print(f"Presence update skipped: {e}")
+
 async def greenpt_chat(prompt: str, max_tokens: int = 400, temperature: float = 0.85, channel=None) -> str | None:
     if not GREENPT_API_KEY:
         return None
@@ -294,6 +311,7 @@ AFFIRMATION_PILLARS = [
     ("beauty", "You are phenomenally beautiful. You are radiant. Your skin is glowing. You are gorgeous. Your beauty lives in your kindness, your presence, and the light you carry."),
     ("physical strength", "Your body is so resilient and capable. You are constantly healing. Honor the strength and quiet power that carries you through each day."),
     ("spirituality", "Your spirit is connected to everything. You are a being of love. You are grounded, protected, and deeply connected to the earth and the cosmos."),
+    ("health", "You are innately healthy. Your body is continously healing. I'm so proud of you for always takiig care of yourself. You heal from things you don't even know about."),
 ]
 
 def _split_into_sentences(text: str) -> list[str]:
@@ -302,8 +320,10 @@ def _split_into_sentences(text: str) -> list[str]:
     return [p.strip() for p in parts if p.strip()]
 
 async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
+    global active_session_label
     end_time = time.time() + (minutes * 60)
     bg_offset = 0.0
+    active_session_label = "Affirmations"
 
     try:
         bg_offset = await speak_in_vc(
@@ -359,15 +379,16 @@ async def run_affirmations_session(vc: nextcord.VoiceClient, minutes: int = 10):
                 bg_offset=bg_offset,
             )
     finally:
+        active_session_label = None
         if vc and vc.channel:
             await set_voice_status(vc.channel.id, "")
 
 VC_STATUS_LABELS = {
-    "affirmations_lead": "Affirmations starting in ~10m ⏳",
-    "affirmations_live": "Affirmations Live 🔴",
-    "sleep": "Sleep Session | Spiriting away.. 🧞",
-    "mini_meditation": "Mini Meditation | Transcendence 🧘🏾",
-    "ambient": "Ambience | Relax ✨",
+    "affirmations_lead": "Affirmations starting in ~10m ⴵ",
+    "affirmations_live": "Affirmations Live ⏻",
+    "sleep": "Sleep Session | Spiriting away..༄˖°.",
+    "mini_meditation": "Mini Meditation | Transcendence .✦ ݁˖",
+    "ambient": "Ambience | Relax ˚꩜｡",
 }
 
 async def set_voice_status(channel_id: int, status: str | None) -> None:
@@ -558,6 +579,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         return
 
     active_sessions.add(voice_channel.guild.id)
+    active_session_label = mode
     if status_label:
         await set_voice_status(voice_channel.id, status_label)
     session_quote = await generate_session_parable(mode, channel=ctx.channel)
@@ -649,6 +671,9 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
         await ctx.send(f"🧿 I could not load my tracks, seeker: {e}", delete_after=30)
     
     finally:
+        if status_label:
+            await set_voice_status(voice_channel.id, "")
+        active_session_label = None
         if status_label:
             await set_voice_status(voice_channel.id, "")
         guild_id = voice_channel.guild.id
@@ -1050,19 +1075,20 @@ async def random_minimeditation():
             daily_times = [f"{m // 60:02d}:{m % 60:02d}" for m in daily_minutes]
             print(f"Today's random Thibby guided sessions (UTC): {daily_times}")
 
-        now_min = now_utc.hour * 60 + now_utc.minute
-
-        # Remove any times that already passed
+                now_min = now_utc.hour * 60 + now_utc.minute
         daily_minutes = [m for m in daily_minutes if m >= now_min]
 
         if daily_minutes:
             next_min = daily_minutes[0]
             diff = next_min - now_min
+            next_mini_meditation_ts = time.time() + (diff * 60)
 
             if diff <= 5:
                 daily_minutes.pop(0)
-                bot.loop.create_task(run_guided_session(random.choice(GUIDED_MEDITATION), lead_minutes=max(1, diff)))
-
+                bot.loop.create_task(
+                    run_guided_session(random.choice(GUIDED_MEDITATION), lead_minutes=max(1, diff)))
+        else:
+            next_mini_meditation_ts = None
         await asyncio.sleep(60)
 
 @bot.event
@@ -1200,9 +1226,6 @@ class DrawTicketView(nextcord.ui.View):
             ephemeral=True,
         )
 
-last_ticket_panel_msg = None
-last_ticket_repost_ts = 0.0
-waiting_session_end_ts: float | None = None
 
 async def repost_ticket_panel(channel):
     global last_ticket_panel_msg, last_ticket_repost_ts
