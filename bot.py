@@ -1288,7 +1288,7 @@ def save_ticket_draws(data: dict) -> None:
             json.dump(data, f)
     except Exception as e:
         print(f"Ticket draw save skipped: {e}")
-
+        
 daily_ticket_draws: dict[str, dict] = load_ticket_draws()
 
 class DrawTicketView(nextcord.ui.View):
@@ -1316,8 +1316,7 @@ class DrawTicketView(nextcord.ui.View):
             target_text = target.mention if target else f"<@{record['target_id']}>"
             next_pull_ts = int(record["ts"] + COOLDOWN_SEC)
             await interaction.response.send_message(
-                f"<a:zorb:1584902191037288489> You summoned {target_text} for today, seeker. "
-                f"<a:zvision:1581164020122128545> Your next ticket unlocks <t:{next_pull_ts}:R>.",
+                f"<a:zorb:1584902191037288489> You summoned {target_text} for today, seeker. Pull again <t:{next_pull_ts}:R>.",
                 ephemeral=True,
             )
             return
