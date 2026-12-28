@@ -431,7 +431,7 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     embed = nextcord.Embed(
         description=(
             f"# Thibby's {state['mode']} {header_emoji}\n"
-            f"{quote_block}\n\n"
+            f"-# Live in **{channel_name}**.{quote_block}\n\n"
             f"🌕 **Passage:** {name_suffix}\n"
             f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`\n"
             f"💫 **Loop**: {loop_txt}\n"
@@ -450,7 +450,7 @@ def build_guided_embed(track: dict, channel_name: str, mode_label: str, quote: s
     embed = nextcord.Embed(
         description=(
             f"## Thibby's Guided Session <:thibbystate:1579613969331654687>\n"
-            f"Resonating in **{channel_name}**.{quote_block}\n\n"
+            f"-# Resonating in **{channel_name}**.{quote_block}\n\n"
             f"🌕 **Mode:** {mode_label}\n"
             f"🪷 **Passage:** {track['theme']}\n"
             f"⏳ **Duration:** `{track['duration']}`"
