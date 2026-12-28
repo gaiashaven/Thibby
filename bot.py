@@ -1007,7 +1007,8 @@ async def run_guided_session(track: dict, lead_minutes: int):
     invite_embed = nextcord.Embed(
         description=(
             f"# {clean_duration} Mini-Meditation {title_emoji}\n"
-            f"**🪷 Passage:** {track['theme']} | Beginning <t:{start_ts}:R>\n\n"
+            f"**🪷 Passage:** {track['theme']}\n\n"
+            f"**⏳ Beginning:** <t:{start_ts}:R>\n\n"
             f"*{cryptic_text}*\n\n"
             f"*Choose {chosen_emoji} if you shall join me in <#{VOICE_CHANNEL_ID}>...*"
         ),
@@ -1084,6 +1085,12 @@ async def run_scheduled_affirmations(lead_minutes: int = 10):
     if not voice_channel:
         return
 
+    guild_id = voice_channel.guild.id
+    existing_vc = voice_channel.guild.voice_client
+    if guild_id in active_sessions or (existing_vc and existing_vc.is_connected()):
+        print("Skipping scheduled affirmations: a voice session is already active.")
+        return
+        
     try:
         vc = await connect_clean(voice_channel)
     except Exception as e:
@@ -1097,6 +1104,9 @@ async def run_scheduled_affirmations(lead_minutes: int = 10):
         waiting_session_end_ts = None
 
     if not vc.is_connected():
+        return
+    if guild_id in active_sessions:
+        print("Skipping affirmations start: a voice session started during the lead-in.")
         return
 
     try:
