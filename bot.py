@@ -432,7 +432,7 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
         description=(
             f"# Thibby's {state['mode']} {header_emoji}\n"
             f"{quote_block}\n\n"
-            f"🌕 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`{name_suffix}\n"
+            f"🎼 **Passage:** `{state['index'] + 1} / {len(state['playlist'])}`{name_suffix}\n"
         ),
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
