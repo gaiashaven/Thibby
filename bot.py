@@ -1316,7 +1316,7 @@ class DrawTicketView(nextcord.ui.View):
             target_text = target.mention if target else f"<@{record['target_id']}>"
             next_pull_ts = int(record["ts"] + COOLDOWN_SEC)
             await interaction.response.send_message(
-                f"<a:zorb:1584902191037288489> You summoned {target_text} for today, seeker. Pull again <t:{next_pull_ts}:R>.",
+                f"<a:zorb:1584902191037288489> You summoned {target_text} for today, seeker.",
                 ephemeral=True,
             )
             return
