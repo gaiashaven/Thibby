@@ -433,7 +433,7 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
             f"# Thibby's {state['mode']} {header_emoji}\n"
             f"{quote_block}\n\n"
             f"🌕 **Passage:** {name_suffix}\n"
-            f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`
+            f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`\n"
             f"💫 **Loop**: {loop_txt}\n"
             f"🔊 **Volume:** {vol_txt}"
         ),
