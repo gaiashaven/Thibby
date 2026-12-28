@@ -432,7 +432,10 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
         description=(
             f"# Thibby's {state['mode']} {header_emoji}\n"
             f"{quote_block}\n\n"
-            f"🎼 **Passage:** `{state['index'] + 1} / {len(state['playlist'])}`{name_suffix}\n"
+            f"🌕 **Passage:** {name_suffix}\n"
+            f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`
+            f"💫 **Loop**: {loop_txt}\n"
+            f"🔊 **Volume:** {vol_txt}"
         ),
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
@@ -446,8 +449,9 @@ def build_guided_embed(track: dict, channel_name: str, mode_label: str, quote: s
     emoji = header_emoji or random.choice(THIBBY_EMOJIS)
     embed = nextcord.Embed(
         description=(
-            f"## Thibby's {mode_label} {emoji}\n"
-            f"{quote_block}\n\n"
+            f"## Thibby's Guided Session <:thibbystate:1579613969331654687>\n"
+            f"Resonating in **{channel_name}**.{quote_block}\n\n"
+            f"🌕 **Mode:** {mode_label}\n"
             f"🪷 **Passage:** {track['theme']}\n"
             f"⏳ **Duration:** `{track['duration']}`"
         ),
