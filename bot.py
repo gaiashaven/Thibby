@@ -430,12 +430,9 @@ def build_control_embed(state: dict, channel_name: str) -> nextcord.Embed:
     
     embed = nextcord.Embed(
         description=(
-            f"## Thibby's Harmonic Controls {header_emoji}\n"
+            f"## Thibby's {state['mode']} {header_emoji}\n"
             f"**{channel_name}**.{quote_block}\n\n"
-            f"🌕 **Mode:** {state['mode']}\n"
-            f"🎼 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`{name_suffix}\n"
-            f"💫 **Loop:** {loop_txt}\n"
-            f"🔊 **Volume:** {vol_txt}"
+            f"🌕 **Track:** `{state['index'] + 1} / {len(state['playlist'])}`{name_suffix}\n"
         ),
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
@@ -449,9 +446,8 @@ def build_guided_embed(track: dict, channel_name: str, mode_label: str, quote: s
     emoji = header_emoji or random.choice(THIBBY_EMOJIS)
     embed = nextcord.Embed(
         description=(
-            f"## Thibby's Guided Session {emoji}\n"
+            f"## Thibby's {mode_label} {emoji}\n"
             f"**{channel_name}**.{quote_block}\n\n"
-            f"🌕 **Mode:** {mode_label}\n"
             f"🪷 **Passage:** {track['theme']}\n"
             f"⏳ **Duration:** `{track['duration']}`"
         ),
@@ -996,7 +992,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
     if not text_channel or not voice_channel:
         return
 
-    rollcall_emojis = ["🌙", "🪷", "🌌", "✨", "🪬", "💫", "<:trappedthib:1573510206506406049>", "<:crownstate:1581285854763290675>", "<:avakitty:1581151626117259296>", "<a:zprp:1581458561945436211>"]
+    rollcall_emojis = ["<a:zprp:1581458561945436211>"]
     chosen_emoji = random.choice(rollcall_emojis)
     title_emojis = ["<a:zvibe:1581480038849581178>", "<:avakitty:1581151626117259296>", "<a:zspell:1581163682770059324>", "<a:zvision:1581164020122128545>", "<a:zlntrn:1581459859910426754>", "<a:zmoon:1581460462812274718>", "<a:zportal:1584901915047759882>", "<a:zorb:1584902191037288489>", "<a:zglxy:1584901869556334653>", "<a:zynyng:1584905775367856199>", "<a:zpotion:1584906059431149609>"]
     title_emoji = random.choice(title_emojis)
@@ -1010,7 +1006,7 @@ async def run_guided_session(track: dict, lead_minutes: int):
             f"**🪷 Passage:** {track['theme']}\n\n"
             f"**⏳ Beginning:** <t:{start_ts}:R>\n\n"
             f"*{cryptic_text}*\n\n"
-            f"*Choose {chosen_emoji} if you shall join me in <#{VOICE_CHANNEL_ID}>...*"
+            f"*Choose <a:zprp:1581458561945436211> if you shall join me in <#{VOICE_CHANNEL_ID}>...*"
         ),
         color=0x5e11f7,
         timestamp=datetime.now(timezone.utc),
