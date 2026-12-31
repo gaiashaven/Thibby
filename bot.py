@@ -449,7 +449,7 @@ def build_guided_embed(track: dict, channel_name: str, mode_label: str, quote: s
     emoji = header_emoji or random.choice(THIBBY_EMOJIS)
     embed = nextcord.Embed(
         description=(
-            f"## Thibby's Guided Session <:thibbystate:1579613969331654687>\n"
+            f"## Thibby's Guided Session {emoji}\n"
             f"-# Live in **{channel_name}**.{quote_block}\n\n"
             f"🌕 **Mode:** {mode_label}\n"
             f"🪷 **Passage:** {track['theme']}\n"
