@@ -590,7 +590,7 @@ async def run_playlist_command(ctx, channel_name: str | None, playlist: list, mo
     if isinstance(ctx, nextcord.Interaction):
         start_msg = await _send_command_reply(
             ctx,
-            start_text.format(channel=voice_channel.name),
+            start_text.format(channel=voice_channel.mention),
             ephemeral=ephemeral_status,
         )
     else:
@@ -765,11 +765,11 @@ async def _start_moon(target, channel_name: str | None = None):
     start_msg = None
     if text_channel:
         start_msg = await text_channel.send(
-            f"I call your spirit unto <#{VOICE_CHANNEL_ID}> for __{track['theme']}__. I await your arrival, seeker..."
+            f"I call your spirit unto {voice_channel.mention} for __{track['theme']}__. I await your arrival, seeker..."
         )
     await _send_command_reply(
         target,
-        f"🌑 Calling your spirit for **{track['theme']}** in <#{VOICE_CHANNEL_ID}>.",
+        f"🌑 Calling your spirit for **{track['theme']}** in {voice_channel.mention}.",
         ephemeral=True,
         delete_after=6,
     )
@@ -816,7 +816,7 @@ async def ase_cmd(ctx, *, channel_name: str = None):
         PLAYLIST,
         mode="Asé Resonance",
         loops=1,
-        start_text=f"Asé. Join me in <#{VOICE_CHANNEL_ID}> for our ambient session.",
+        start_text=f"Asé. Join me in {channel} for our ambient session.",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
         status_label=VC_STATUS_LABELS["ambient"],
@@ -830,7 +830,7 @@ async def slash_ase(interaction: nextcord.Interaction, channel_name: str = None)
         PLAYLIST,
         mode="Asé Resonance",
         loops=1,
-        start_text=f"Asé. Join me in <#{VOICE_CHANNEL_ID}> for our ambient session.",
+        start_text=f"Asé. Join me in {channel} for our ambient session.",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
         status_label=VC_STATUS_LABELS["ambient"],
@@ -845,7 +845,7 @@ async def sleep_cmd(ctx, *, channel_name: str = None):
         SLEEP_PLAYLIST,
         mode="Sleep Session",
         loops=18,
-        start_text=f"Aśe, my seeker. Join me as I submerge your mind into a deep sleep session in <#{VOICE_CHANNEL_ID}>...",
+        start_text=f"Aśe, my seeker. Join me as I submerge your mind into a deep sleep session in {channel}...",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
         status_label=VC_STATUS_LABELS["sleep"],
@@ -859,7 +859,7 @@ async def slash_sleep(interaction: nextcord.Interaction, channel_name: str = Non
         SLEEP_PLAYLIST,
         mode="Sleep Session",
         loops=18,
-        start_text=f"Aśe, my seeker. Join me as I submerge your mind into a deep sleep session in <#{VOICE_CHANNEL_ID}>...",
+        start_text=f"Aśe, my seeker. Join me as I submerge your mind into a deep sleep session in {channel}...",
         end_text="Our journey is complete. The Avaturtle will return...",
         end_delay=600,
         status_label=VC_STATUS_LABELS["sleep"],
