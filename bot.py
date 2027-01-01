@@ -23,7 +23,9 @@ TICKET_CHANNEL_ID = 1585806712667902073
 VOICE_CHANNEL_ID = 1562785873429274624
 ROLE_TO_PING_ID = 1563428437513740418
 GREENPT_API_KEY = os.getenv("GREENPT_API_KEY")
-TRIVIA_STATE_FILE = "/tmp/thibby_trivia_state.json"
+# Railway sets RAILWAY_VOLUME_MOUNT_PATH when a volume is attached.
+DATA_DIR = os.getenv("RAILWAY_VOLUME_MOUNT_PATH", "/tmp")
+TRIVIA_STATE_FILE = os.path.join(DATA_DIR, "thibby_trivia_state.json")
 ACTIVE_TRIVIA_CHANNEL_ID: int | None = None
 THIBBY_TRIVIA_TOPICS = [
     "esoteric practices and ancient mystery traditions",
@@ -1495,7 +1497,7 @@ async def on_message(message):
         if reply:
             await message.channel.send(reply)
 
-TICKET_DRAWS_PATH = "/tmp/thibby_ticket_draws.json"
+TICKET_DRAWS_PATH = os.path.join(DATA_DIR, "thibby_ticket_draws.json")
 COOLDOWN_SEC = 24 * 60 * 60
 
 def load_ticket_draws() -> dict:
