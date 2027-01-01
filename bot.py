@@ -1318,7 +1318,7 @@ class TriviaView(nextcord.ui.View):
             uid = str(interaction.user.id)
             if uid in answered:
                 await interaction.response.send_message(
-                    f"**{answered[uid]['choice']}** has chosen you, Defender.\n\n**Insight:** {self.explanation}",
+                    f"**{answered[uid]['choice']}** has already chosen you, Defender.\n\n**Insight:** {self.explanation}",
                     ephemeral=True,
                 )
                 return
