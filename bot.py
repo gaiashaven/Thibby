@@ -22,6 +22,26 @@ TICKET_CHANNEL_ID = 1585806712667902073
 VOICE_CHANNEL_ID = 1562785873429274624
 ROLE_TO_PING_ID = 1563428437513740418
 GREENPT_API_KEY = os.getenv("GREENPT_API_KEY")
+TRIVIA_STATE_FILE = "/tmp/thibby_trivia_state.json"
+ACTIVE_TRIVIA_CHANNEL_ID: int | None = None
+THIBBY_TRIVIA_TOPICS = [
+    "esoteric practices and ancient mystery traditions",
+    "meditation techniques and breathwork science",
+    "spirituality and inner awakening",
+    "quantum mechanics, entanglement, and observer theory",
+    "shadow work and psychological integration",
+    "parallel universes, the multiverse, and extra dimensions",
+    "spirits, ancestors, and folklore across world cultures",
+    "mythic creatures like the fae, dragons, mermaids, and cosmic beings",
+    "physics of time travel, relativity, and spacetime",
+    "celestial, cosmic, and moon facts",
+    "astrophysics, black holes, and dark matter",
+    "non-duality and Advaita concepts",
+    "dharma, karma, and cosmic balance",
+    "oneness and interconnected consciousness",
+    "introspection, mindfulness, and self-inquiry",
+    "personal evolution, discipline, and becoming better",
+]
 
 PLAYLIST = [
     "https://ia601806.us.archive.org/35/items/meditation-0_202610/MEDITATION%200.mp3",
@@ -899,6 +919,44 @@ async def stop_cmd(ctx):
 async def slash_stop(interaction: nextcord.Interaction):
     await _stop_session(interaction)
     
+@bot.command()
+async def meditate(ctx):
+    await delete_msg_safe(ctx.message)
+    await ctx.send("Choose your meditation, Defender:", view=MeditationMenuView())
+
+@bot.slash_command(name="meditate", description="Open Thibby's meditation & affirmations menu")
+async def slash_meditate(interaction: nextcord.Interaction):
+    await interaction.response.send_message(
+        "Choose your meditation, Defender:",
+        view=MeditationMenuView(),
+        ephemeral=True,
+    )
+
+@bot.command()
+@commands.has_permissions(manage_channels=True)
+async def ticketpanel(ctx):
+    await delete_msg_safe(ctx.message)
+    ch = bot.get_channel(TICKET_CHANNEL_ID) or ctx.channel
+    await repost_ticket_panel(ch)
+
+@bot.slash_command(name="trivia", description="Post a cosmic trivia question and set this channel for daily trivia.")
+async def trivia_cmd(interaction: nextcord.Interaction, topic: str | None = None):
+    global ACTIVE_TRIVIA_CHANNEL_ID
+    ACTIVE_TRIVIA_CHANNEL_ID = interaction.channel.id
+
+    await interaction.response.defer(ephemeral=True)
+    used_topic = await post_daily_trivia(interaction.channel, custom_topic=topic)
+    if used_topic:
+        await interaction.followup.send(
+            f"Posted a fresh trivia question on **{used_topic}** and locked daily trivia to {interaction.channel.mention}! 🐢",
+            ephemeral=True,
+        )
+    else:
+        await interaction.followup.send(
+            "My cosmic trivia circuits flickered! Try again in a moment, seeker.",
+            ephemeral=True,
+        )
+    
 
 class GuidedMeditationSelect(nextcord.ui.Select):
     def __init__(self):
@@ -973,19 +1031,6 @@ class MeditationMenuView(nextcord.ui.View):
         super().__init__(timeout=120)
         self.add_item(GuidedMeditationSelect())
 
-
-@bot.command()
-async def meditate(ctx):
-    await delete_msg_safe(ctx.message)
-    await ctx.send("Choose your meditation, Defender:", view=MeditationMenuView())
-
-@bot.slash_command(name="meditate", description="Open Thibby's meditation & affirmations menu")
-async def slash_meditate(interaction: nextcord.Interaction):
-    await interaction.response.send_message(
-        "Choose your meditation, Defender:",
-        view=MeditationMenuView(),
-        ephemeral=True,
-    )
 
 async def run_guided_session(track: dict, lead_minutes: int):
     global waiting_session_end_ts
@@ -1211,6 +1256,183 @@ async def random_minimeditation():
             next_mini_meditation_ts = None
         await asyncio.sleep(60)
 
+
+def _load_trivia_state() -> dict:
+    if not os.path.exists(TRIVIA_STATE_FILE):
+        return {}
+    try:
+        with open(TRIVIA_STATE_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def _save_trivia_state(state: dict) -> None:
+    try:
+        with open(TRIVIA_STATE_FILE, "w", encoding="utf-8") as f:
+            json.dump(state, f, indent=2)
+    except Exception as e:
+        print(f"Trivia state save skipped: {e}")
+
+
+class TriviaView(nextcord.ui.View):
+    def __init__(self, message_id: int, correct_letter: str, explanation: str, topic: str):
+        super().__init__(timeout=None)
+        self.message_id = str(message_id)
+        self.correct_letter = correct_letter.upper().strip()
+        self.explanation = explanation
+        self.topic = topic
+
+        for letter in ("A", "B", "C", "D"):
+            button = nextcord.ui.Button(
+                label=letter,
+                style=nextcord.ButtonStyle.secondary,
+                custom_id=f"thibby_trivia:{self.message_id}:{letter}",
+            )
+            button.callback = self._make_callback(letter)
+            self.add_item(button)
+
+    def _make_callback(self, chosen: str):
+        async def callback(interaction: nextcord.Interaction):
+            state = _load_trivia_state()
+            entry = state.get(self.message_id)
+            if not entry:
+                await interaction.response.send_message(
+                    "I couldn't find the saved record for this trivia round, seeker.",
+                    ephemeral=True,
+                )
+                return
+
+            if entry.get("revealed"):
+                await interaction.response.send_message(
+                    f"This round has already closed! The answer was **__{self.correct_letter}__**.\n\n**Insight:** {self.explanation}",
+                    ephemeral=True,
+                )
+                return
+
+            answered = entry.setdefault("answered", {})
+            uid = str(interaction.user.id)
+            if uid in answered:
+                await interaction.response.send_message(
+                    f"You locked in **{answered[uid]['choice']}** for this round, Defender!\n\n**Insight:** {self.explanation}",
+                    ephemeral=True,
+                )
+                return
+
+            answered[uid] = {
+                "name": interaction.user.display_name,
+                "choice": chosen,
+            }
+            _save_trivia_state(state)
+
+            try:
+                embed = interaction.message.embeds[0]
+                names = ", ".join(v["name"] for v in answered.values())
+                footer_text = f"Topic: {self.topic.title()}\nAnswered: {names}"
+                if len(footer_text) > 2048:
+                    footer_text = footer_text[:2045] + "..."
+                embed.set_footer(text=footer_text)
+                await interaction.message.edit(embed=embed)
+            except Exception:
+                pass
+
+            if chosen == self.correct_letter:
+                await interaction.response.send_message(
+                    f"<a:ztrue:1581855475614486670> **Spot on, Defender!** The answer is **__{self.correct_letter}__**.\n\n**Insight:** {self.explanation}",
+                    ephemeral=True,
+                )
+                await interaction.channel.send(
+                    f"<a:zpstar:1588381139553362052> {interaction.user.mention} aligned with today's cosmic trivia!"
+                )
+            else:
+                await interaction.response.send_message(
+                    f"<a:zfalse:1581853062744510644> **Close, my star!** The right answer is **__{self.correct_letter}__**.\n\n**Insight:** {self.explanation}",
+                    ephemeral=True,
+                )
+
+        return callback
+
+async def generate_daily_trivia(custom_topic: str | None = None) -> dict | None:
+    topic = (
+        custom_topic.strip()
+        if custom_topic and custom_topic.strip()
+        else random.choice(THIBBY_TRIVIA_TOPICS)
+    )
+    prompt = (
+        "You are Thibby (Thibodeaux) the Cosmic Avatar Turtle on Gaia's Haven. "
+        "Write ONE multiple-choice trivia question that teaches something fascinating and accurate about "
+        f"the following topic: {topic}. "
+        "Return ONLY valid JSON with these exact keys and no extra text: "
+        '{"question": "...", "choices": {"A": "...", "B": "...", "C": "...", "D": "..."}, '
+        '"answer": "A", "explanation": "2 to 3 calm, insightful sentences teaching the concept."}'
+    )
+
+    raw = await greenpt_chat(prompt, max_tokens=450, temperature=0.75)
+    if not raw:
+        return None
+    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
+
+    try:
+        data = json.loads(raw)
+        if not all(k in data for k in ("question", "choices", "answer", "explanation")):
+            return None
+        data["topic"] = topic
+        return data
+    except json.JSONDecodeError:
+        return None
+
+
+async def _is_trivia_on_cooldown(channel: nextcord.TextChannel, hours: int = 20) -> bool:
+    state = _load_trivia_state()
+    now = datetime.now(timezone.utc)
+    for entry in state.values():
+        if entry.get("channel_id") != channel.id:
+            continue
+        try:
+            created_at = datetime.fromisoformat(entry["created_at"])
+            if (now - created_at).total_seconds() < hours * 3600:
+                return True
+        except Exception:
+            continue
+    return False
+
+
+async def post_daily_trivia(channel: nextcord.TextChannel, custom_topic: str | None = None) -> str | None:
+    data = await generate_daily_trivia(custom_topic)
+    if not data:
+        return None
+
+    choices_text = "\n".join(f"**{k}.** {v}" for k, v in data["choices"].items())
+    embed = nextcord.Embed(
+        description=(
+            f"# Cosmic Trivia! <a:zlotus:1588384075192733891>\n\n"
+            f"{data['question']}\n\n{choices_text}"
+        ),
+        color=0xff14ef,
+        timestamp=datetime.now(timezone.utc),
+    )
+    embed.set_author(name="Thibby's Temple | Gaia's Haven 🪷")
+    embed.set_footer(text=f"Topic: {data['topic'].title()}")
+
+    msg = await channel.send(embed=embed)
+
+    state = _load_trivia_state()
+    state[str(msg.id)] = {
+        "channel_id": channel.id,
+        "topic": data["topic"],
+        "answer": data["answer"].upper().strip(),
+        "explanation": data["explanation"],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "answered": {},
+        "revealed": False,
+    }
+    _save_trivia_state(state)
+
+    view = TriviaView(msg.id, data["answer"], data["explanation"], data["topic"])
+    await msg.edit(view=view)
+    return data["topic"]
+
+
 @bot.event
 async def on_message(message):
     global last_ai_reply_time
@@ -1368,12 +1590,62 @@ async def repost_ticket_panel(channel):
     except Exception as e:
         print(f"Ticket panel repost error: {e}")
 
-@bot.command()
-@commands.has_permissions(manage_channels=True)
-async def ticketpanel(ctx):
-    await delete_msg_safe(ctx.message)
-    ch = bot.get_channel(TICKET_CHANNEL_ID) or ctx.channel
-    await repost_ticket_panel(ch)
+
+@tasks.loop(minutes=15)
+async def trivia_reveal_loop():
+    state = _load_trivia_state()
+    now = datetime.now(timezone.utc)
+    changed = False
+
+    for msg_id, entry in state.items():
+        if entry.get("revealed"):
+            continue
+        created_at = datetime.fromisoformat(entry["created_at"])
+        if (now - created_at).total_seconds() < 24 * 3600:
+            continue
+
+        try:
+            channel = bot.get_channel(entry["channel_id"]) or await bot.fetch_channel(entry["channel_id"])
+            msg = await channel.fetch_message(int(msg_id))
+            embed = msg.embeds[0]
+
+            winners = [
+                v["name"]
+                for v in entry.get("answered", {}).values()
+                if v["choice"] == entry["answer"]
+            ]
+            winner_line = ", ".join(winners) if winners else "No one aligned with it this time"
+
+            embed.description = (
+                f"{embed.description}\n\n"
+                f"**Answer:** __{entry['answer']}__\n"
+                f"**Insight:** {entry['explanation']}\n"
+                f"**Aligned with truth:** {winner_line}"
+            )
+            await msg.edit(embed=embed, view=None)
+            entry["revealed"] = True
+            changed = True
+        except Exception:
+            continue
+
+    if changed:
+        _save_trivia_state(state)
+
+
+@tasks.loop(hours=3)
+async def daily_trivia_loop():
+    if not ACTIVE_TRIVIA_CHANNEL_ID:
+        return
+    channel = bot.get_channel(ACTIVE_TRIVIA_CHANNEL_ID) or await bot.fetch_channel(ACTIVE_TRIVIA_CHANNEL_ID)
+    if await _is_trivia_on_cooldown(channel, hours=20):
+        return
+    await post_daily_trivia(channel)
+
+
+@trivia_reveal_loop.before_loop
+@daily_trivia_loop.before_loop
+async def _wait_for_bot_ready():
+    await bot.wait_until_ready()
 
 @bot.event
 async def on_voice_state_update(member: nextcord.Member, before: nextcord.VoiceState, after: nextcord.VoiceState):
@@ -1409,6 +1681,15 @@ async def on_ready():
     bot.loop.create_task(daily_affirmations_scheduler())
     bot.loop.create_task(random_minimeditation())
     bot.add_view(DrawTicketView())
+    for msg_id, entry in _load_trivia_state().items():
+        if not entry.get("revealed"):
+            bot.add_view(
+                TriviaView(int(msg_id), entry["answer"], entry["explanation"], entry["topic"])
+            )
+    if not trivia_reveal_loop.is_running():
+        trivia_reveal_loop.start()
+    if not daily_trivia_loop.is_running():
+        daily_trivia_loop.start()
 
 
 bot.run(TOKEN)
