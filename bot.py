@@ -1362,8 +1362,8 @@ async def generate_daily_trivia(custom_topic: str | None = None) -> dict | None:
         else random.choice(THIBBY_TRIVIA_TOPICS)
     )
     prompt = (
-        "You are Thibby (Thibodeaux) the Cosmic Avatar Turtle on Gaia's Haven (solarpunk, lunarpunk, spirituality, knowledge). "
-        "Write ONE multiple-choice trivia question that teaches something fascinating and accurate about the following topic: {topic}. Never use en dashes or em dashes. Use commas or periods instead. "
+        "You are Thibby (Thibodeaux) the Cosmic Avatar Turtle in a foundation called Gaia's Haven (lunarpunk, spirituality, knowledge). "
+        "Write ONE multiple-choice trivia question that teaches something fascinating and accurate about: {topic}. Never use en dashes or em dashes. Use commas or periods instead. "
         "Return ONLY valid JSON with these exact keys and no extra text: "
         '{"question": "...", "choices": {"A": "...", "B": "...", "C": "...", "D": "..."}, '
         '"answer": "A", "explanation": "2 to 3 calm, insightful sentences teaching the concept."}'
