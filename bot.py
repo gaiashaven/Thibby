@@ -1407,7 +1407,7 @@ async def post_daily_trivia(channel: nextcord.TextChannel, custom_topic: str | N
     choices_text = "\n".join(f"**{k}.** {v}" for k, v in data["choices"].items())
     embed = nextcord.Embed(
         description=(
-            f"# Cosmic Trivia! <a:zlotus:1588384075192733891>\n\n"
+            f"# Cosmic Trivia! <a:zspell:1581163682770059324>\n\n"
             f"{data['question']}\n\n{choices_text}"
         ),
         color=0xff14ef,
@@ -1521,7 +1521,7 @@ class DrawTicketView(nextcord.ui.View):
     @nextcord.ui.button(
         label="Summon",
         style=nextcord.ButtonStyle.blurple,
-        emoji=nextcord.PartialEmoji.from_str("<a:zspell:1581163682770059324>"),
+        emoji=nextcord.PartialEmoji.from_str("<a:zball:1588394621556367512>"),
         custom_id="thibby:draw_ticket",  # required for persistence across restarts
     )
     async def draw_ticket_btn(self, button: nextcord.ui.Button, interaction: nextcord.Interaction):
@@ -1578,7 +1578,7 @@ async def repost_ticket_panel(channel):
     old_msg = last_ticket_panel_msg
     embed = nextcord.Embed(
         description=(
-            "## Summon Your Ticket <a:zspell:1581163682770059324>\n"
+            "## Summon Your Ticket <a:zball:1588394621556367512>\n"
             "Press the button below to hold a friend in the Haven. Send them love, prayers, or good intentions today. <3"
         ),
         color=0x5e11f7,
