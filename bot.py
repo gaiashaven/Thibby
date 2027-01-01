@@ -12,10 +12,11 @@ import time
 import edge_tts
 import re
 import json
+from openai import OpenAI
 
 # --- MOBILE SECURE CONFIGURATION ---
 TOKEN = os.environ.get("DISCORD_TOKEN")
-
+green_client = OpenAI(api_key=os.getenv("GREENPT_API_KEY"), base_url=os.getenv("GREENPT_BASE_URL", "https://api.greenpt.ai/v1"))
 TAMMY_ID = 1557954041605132390  
 THIBBY_ID = 1560168560867938314
 TEXT_CHANNEL_ID = 1562785873261764635
