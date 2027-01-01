@@ -1644,7 +1644,7 @@ async def daily_trivia_loop():
     if not ACTIVE_TRIVIA_CHANNEL_ID:
         return
     channel = bot.get_channel(ACTIVE_TRIVIA_CHANNEL_ID) or await bot.fetch_channel(ACTIVE_TRIVIA_CHANNEL_ID)
-    if await _is_trivia_on_cooldown(channel, hours=20):
+    if await _is_trivia_on_cooldown(channel, hours=2.5):
         return
     await post_daily_trivia(channel)
 
