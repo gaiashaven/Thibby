@@ -31,6 +31,7 @@ THIBBY_TRIVIA_TOPICS = [
     "esoteric practices and ancient mystery traditions",
     "meditation techniques and breathwork science",
     "spirituality and inner awakening",
+    "lunarpunk, mysticism, encryption and privacy",
     "quantum mechanics, entanglement, and observer theory",
     "shadow work and psychological integration",
     "parallel universes, the multiverse, and extra dimensions",
@@ -1362,14 +1363,14 @@ async def generate_daily_trivia(custom_topic: str | None = None) -> dict | None:
         else random.choice(THIBBY_TRIVIA_TOPICS)
     )
     prompt = (
-        "You are Thibby (Thibodeaux) the Cosmic Avatar Turtle in a foundation called Gaia's Haven (lunarpunk, spirituality, knowledge). "
+        "You are Thibby (Thibodeaux) the Cosmic Avatar Turtle in a foundation called Gaia's Haven. "
         "Write ONE multiple-choice trivia question that teaches something fascinating and accurate about: {topic}. Never use en dashes or em dashes. Use commas or periods instead. "
         "Return ONLY valid JSON with these exact keys and no extra text: "
         '{"question": "...", "choices": {"A": "...", "B": "...", "C": "...", "D": "..."}, '
         '"answer": "A", "explanation": "2 to 3 calm, insightful sentences teaching the concept."}'
     )
 
-    raw = await greenpt_chat(prompt, max_tokens=450, temperature=0.75)
+    raw = await greenpt_chat(prompt, max_tokens=450, temperature=0.7)
     if not raw:
         return None
     raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
