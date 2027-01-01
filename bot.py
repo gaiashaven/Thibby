@@ -1357,22 +1357,26 @@ class TriviaView(nextcord.ui.View):
         return callback
 
 async def generate_daily_trivia(custom_topic: str | None = None) -> dict | None:
-    topic = (
-        custom_topic.strip()
-        if custom_topic and custom_topic.strip()
-        else random.choice(THIBBY_TRIVIA_TOPICS)
-    )
+    topic = (custom_topic.strip() if custom_topic and custom_topic.strip() else random.choice(THIBBY_TRIVIA_TOPICS))
     prompt = (
-        "You are Thibby (Thibodeaux) the Cosmic Avatar Turtle in a foundation called Gaia's Haven. "
-        "Write ONE multiple-choice trivia question that teaches something fascinating and accurate about: {topic}. Never use en dashes or em dashes. Use commas or periods instead. "
+        "You are Thibby the Avaturtle the cosmic and spiritually awakened educator for Gaia's Haven. "
+        "Write ONE multiple-choice trivia question that teaches something fascinating and accurate. "
         "Return ONLY valid JSON with these exact keys and no extra text: "
         '{"question": "...", "choices": {"A": "...", "B": "...", "C": "...", "D": "..."}, '
         '"answer": "A", "explanation": "2 to 3 calm, insightful sentences teaching the concept."}'
     )
 
-    raw = await greenpt_chat(prompt, max_tokens=450, temperature=0.7)
-    if not raw:
-        return None
+    resp = green_client.chat.completions.create(
+        model="glm-5.3",
+        messages=[
+            {"role": "system", "content": prompt},
+            {"role": "user", "content": f"Topic: {topic}"},
+        ],
+        temperature=0.7,
+        max_tokens=450,
+    )
+    raw = (resp.choices[0].message.content or "").strip()
+    # Strip markdown code fences if the model wraps JSON in ```json ... ```
     raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
 
     try:
