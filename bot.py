@@ -1362,9 +1362,8 @@ async def generate_daily_trivia(custom_topic: str | None = None) -> dict | None:
         else random.choice(THIBBY_TRIVIA_TOPICS)
     )
     prompt = (
-        "You are Thibby (Thibodeaux) the Cosmic Avatar Turtle on Gaia's Haven. "
-        "Write ONE multiple-choice trivia question that teaches something fascinating and accurate about "
-        f"the following topic: {topic}. "
+        "You are Thibby (Thibodeaux) the Cosmic Avatar Turtle on Gaia's Haven (solarpunk, lunarpunk, spirituality, knowledge). "
+        "Write ONE multiple-choice trivia question that teaches something fascinating and accurate about the following topic: {topic}. Never use en dashes or em dashes. Use commas or periods instead. "
         "Return ONLY valid JSON with these exact keys and no extra text: "
         '{"question": "...", "choices": {"A": "...", "B": "...", "C": "...", "D": "..."}, '
         '"answer": "A", "explanation": "2 to 3 calm, insightful sentences teaching the concept."}'
@@ -1412,7 +1411,6 @@ async def post_daily_trivia(channel: nextcord.TextChannel, custom_topic: str | N
             f"{data['question']}\n\n{choices_text}"
         ),
         color=0xff14ef,
-        timestamp=datetime.now(timezone.utc),
     )
     embed.set_author(name="Thibby's Temple | Gaia's Haven 🪷")
     embed.set_footer(text=f"Topic: {data['topic'].title()}")
