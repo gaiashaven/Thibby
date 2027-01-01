@@ -1308,7 +1308,7 @@ class TriviaView(nextcord.ui.View):
 
             if entry.get("revealed"):
                 await interaction.response.send_message(
-                    f"This round has already closed! The answer was **__{self.correct_letter}__**.\n\n**Insight:** {self.explanation}",
+                    f"This round has already closef. The answer was **__{self.correct_letter}__**.\n\n**Insight:** {self.explanation}",
                     ephemeral=True,
                 )
                 return
@@ -1317,7 +1317,7 @@ class TriviaView(nextcord.ui.View):
             uid = str(interaction.user.id)
             if uid in answered:
                 await interaction.response.send_message(
-                    f"You locked in **{answered[uid]['choice']}** for this round, Defender!\n\n**Insight:** {self.explanation}",
+                    f"**{answered[uid]['choice']}** has chosen you, Defender.\n\n**Insight:** {self.explanation}",
                     ephemeral=True,
                 )
                 return
@@ -1349,7 +1349,7 @@ class TriviaView(nextcord.ui.View):
                 )
             else:
                 await interaction.response.send_message(
-                    f"<a:zfalse:1581853062744510644> **Close, my star!** The right answer is **__{self.correct_letter}__**.\n\n**Insight:** {self.explanation}",
+                    f"<a:zfalse:1581853062744510644> **Close!** The right answer is **__{self.correct_letter}__**.\n\n**Insight:** {self.explanation}",
                     ephemeral=True,
                 )
 
