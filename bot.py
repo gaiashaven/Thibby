@@ -1639,12 +1639,12 @@ async def trivia_reveal_loop():
         _save_trivia_state(state)
 
 
-@tasks.loop(hours=3)
+@tasks.loop(hours=24)
 async def daily_trivia_loop():
     if not ACTIVE_TRIVIA_CHANNEL_ID:
         return
     channel = bot.get_channel(ACTIVE_TRIVIA_CHANNEL_ID) or await bot.fetch_channel(ACTIVE_TRIVIA_CHANNEL_ID)
-    if await _is_trivia_on_cooldown(channel, hours=2.5):
+    if await _is_trivia_on_cooldown(channel, hours=20):
         return
     await post_daily_trivia(channel)
 
